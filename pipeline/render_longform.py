@@ -45,75 +45,79 @@ LEAD, TAIL = 0.6, 2.2
 
 # ── cues: visual timing anchored to narration words ──────────
 
-def _cue_time(words: list[dict[str, Any]], cue: str) -> float | None:
-    want = _norm(cue)
-    for test in (lambda w: w == want, lambda w: w.startswith(want), lambda w: want in w):
-        for w in words:
-            if test(_norm(w["text"])):
-                return w["t"]
+def _cue_time(words: list[dict[str, Any]], cue: str, lex: dict[str, str] | None = None) -> float | None:
+    """Time of the first narration word(s) matching `cue` (several words allowed: "그 두")."""
+    want = [t for t in (_norm(x) for x in (speak(cue, lex) if lex else cue).split()) if t]
+    if not want:
+        return None
+    toks = [_norm(w["text"]) for w in words]
+    head, rest = want[:-1], want[-1]
+    for test in (lambda w, x: w == x, lambda w, x: w.startswith(x), lambda w, x: x in w):
+        for i in range(len(toks) - len(head)):
+            if all(toks[i + k] == h for k, h in enumerate(head)) and test(toks[i + len(head)], rest) \
+                    if head else test(toks[i], rest):
+                return words[i]["t"]
     return None
 
 
-def resolve_cues(visual: Any, words: list[dict[str, Any]], start: float, where: str) -> Any:
+def resolve_cues(visual: Any, words: list[dict[str, Any]], start: float, where: str,
+                 lex: dict[str, str] | None = None) -> Any:
     """Replace every `cue`/`<name>_cue` key with `at_s`/`<name>_at_s` (seconds from the scene start)."""
     if isinstance(visual, list):
-        return [resolve_cues(x, words, start, where) for x in visual]
+        return [resolve_cues(x, words, start, where, lex) for x in visual]
     if not isinstance(visual, dict):
         return visual
     out: dict[str, Any] = {}
     for k, v in visual.items():
         if k == "cue" or k.endswith("_cue"):
-            t = _cue_time(words, str(v))
+            t = _cue_time(words, str(v))  # caption words are in written form (GPT-1이)
+            if t is None and lex:
+                t = _cue_time(words, str(v), lex)
             if t is None:
                 print(f"[warn] {where}: cue '{v}' 를 내레이션에서 못 찾음 — 기본 타이밍 사용", file=sys.stderr)
                 continue
             out[k[:-3] + "at_s"] = round(max(0.0, t - start - 0.08), 3)
         else:
-            out[k] = resolve_cues(v, words, start, where)
+            out[k] = resolve_cues(v, words, start, where, lex)
     return out
 
 
-# ── music: a slower minor bed for documentaries ──────────────
+# ── narration helpers ────────────────────────────────────────
 
-def documentary_bed(total: float):
-    """Dm – B♭ – F – C pad with a sparse quarter-note pluck; darker and calmer than the Shorts bed."""
+BEAT, BEAT_LONG = 0.38, 0.85
+
+
+def caption_text(narr: str) -> str:
+    """Narration as shown in subtitles: beat marks become clause breaks (so a subtitle ends there)."""
+    return re.sub(r"([.?!,…])?\s*//?\s*", lambda m: (m.group(1) or ",") + " ", narr).strip()
+
+
+def trim_silence(pcm: bytes, thresh: int = 300, keep: float = 0.06) -> bytes:
+    """Cut the TTS engine's own leading/trailing silence so beat pauses are exactly what the script says."""
     import numpy as np
-    from .audio_fx import SR, _env, _t
+    x = np.frombuffer(pcm, dtype="<i2")
+    loud = np.nonzero(np.abs(x) > thresh)[0]
+    if not len(loud):
+        return pcm
+    k = int(keep * SAMPLE_RATE)
+    return x[max(0, loud[0] - k): min(len(x), loud[-1] + k)].tobytes()
 
-    bpm = 70
-    beat = 60 / bpm
-    chord_len = 4 * beat
-    chords = [(50, 53, 57, 62), (46, 50, 53, 58), (53, 57, 60, 65), (48, 52, 55, 60)]
-    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
-    n = int(total * SR)
-    pad, arp = np.zeros(n + SR * 2), np.zeros(n + SR * 2)
-    t_chord = _t(chord_len + 0.8)
-    k = 0
-    while k * chord_len < total:
-        notes = chords[k % len(chords)]
-        seg = np.zeros(len(t_chord))
-        for m in notes:
-            f = hz(m - 12)
-            for det in (-0.002, 0.002):
-                seg += np.sin(2 * np.pi * f * (1 + det) * t_chord) + 0.18 * np.sin(4 * np.pi * f * (1 + det) * t_chord)
-        seg += 0.6 * np.sin(2 * np.pi * hz(notes[0] - 24) * t_chord)  # low root
-        seg *= _env(len(seg), 0.9, 0.9)
-        i = int(k * chord_len * SR)
-        pad[i:i + len(seg)] += seg[: len(pad) - i]
-        for e in range(4):
-            m = notes[[0, 2, 3, 1][e]] + 12
-            tp = _t(beat * 1.4)
-            pluck = (np.sin(2 * np.pi * hz(m) * tp) + 0.15 * np.sin(4 * np.pi * hz(m) * tp)) * np.exp(-tp * 4)
-            j = i + int(e * beat * SR)
-            arp[j:j + len(pluck)] += (0.8 if e == 0 else 0.5) * pluck[: max(0, len(arp) - j)]
-        k += 1
-    x = pad[:n] / (np.abs(pad).max() + 1e-9) * 0.6 + arp[:n] / (np.abs(arp).max() + 1e-9) * 0.2
-    fade = np.ones(n)
-    fi, fo = int(2.0 * SR), int(2.5 * SR)
-    fade[:fi] = np.linspace(0, 1, fi)
-    fade[-fo:] = np.linspace(1, 0, fo)
-    x *= fade
-    return x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * 0.035
+
+def resolve_images(visual: dict[str, Any], work: Path) -> dict[str, Any]:
+    """`image: arxiv:<id>#<page>` → the real page rendered at 300 dpi (file URI + pixel size)."""
+    img = visual.get("image")
+    if not isinstance(img, str) or not img.startswith("arxiv:"):
+        return visual
+    from .paper import download_pdf
+    aid, _, pg = img[6:].partition("#")
+    d = BUILD_DIR / f"arxiv-{aid}"
+    pdf = download_pdf({"arxiv_id": aid, "pdf_url": f"https://arxiv.org/pdf/{aid}"}, d)
+    png = d / f"page{pg or 1}@300.png"
+    if not png.exists():
+        subprocess.run(["pdftoppm", "-png", "-r", "300", "-f", pg or "1", "-l", pg or "1", "-singlefile", str(pdf),
+                        str(png.with_suffix(""))], check=True, capture_output=True)
+    w, h = Image.open(png).size
+    return {**visual, "image": {"src": png.resolve().as_uri(), "w": w, "h": h}}
 
 
 # ── main render ──────────────────────────────────────────────
@@ -136,20 +140,42 @@ def render(spec_path: Path, fast: bool = False, sheet_only: bool = False) -> dic
     (work / "audio").mkdir(parents=True, exist_ok=True)
     ensure_fonts()
 
-    # 1) narration per scene
+    # 1) narration per scene; " / " and " // " in the text are beats (short / long pauses)
     print(f"[longform] TTS ({vcfg['tts']}, {vcfg['voice']} {vcfg['rate']}) for {len(scenes)} scenes...", file=sys.stderr)
     lex = load_lexicon(spec)
-    raw = [tts_cached(speak(s["narration"], lex), work / "audio" / f"{i:02d}.mp3", vcfg) for i, s in enumerate(scenes)]
-    pcm = [decode_pcm(p) for p, _ in raw]
+    raw, pcm = [], []
+    for i, s in enumerate(scenes):
+        narr = (s.get("narration") or "").strip()
+        if not narr:  # silent card (chapter title)
+            raw.append((None, None))
+            pcm.append(silence(float((s.get("visual") or {}).get("hold", 2.8))))
+            continue
+        parts = re.split(r"\s*(//?)\s*", narr)
+        buf, words, t0 = bytearray(), [], 0.0
+        for j in range(0, len(parts), 2):
+            seg = parts[j].strip()
+            if not seg:
+                continue
+            p, w = tts_cached(speak(seg, lex), work / "audio" / f"{i:02d}-{j // 2}.mp3", vcfg)
+            b_ = trim_silence(decode_pcm(p))
+            words += [(a + t0, e + t0, x) for a, e, x in (w or [])]
+            buf += b_
+            t0 += len(b_) / 2 / SAMPLE_RATE
+            if j + 1 < len(parts):
+                pause = BEAT_LONG if parts[j + 1] == "//" else BEAT
+                buf += silence(pause)
+                t0 += pause
+        raw.append((None, words or None))
+        pcm.append(bytes(buf))
 
-    # 2) timeline
+    # 2) timeline (per-scene pause_after overrides the default gap)
     audio = bytearray(silence(LEAD))
     timeline, t = [], LEAD
     for i, b in enumerate(pcm):
         d = len(b) / 2 / SAMPLE_RATE
         timeline.append((t, t + d))
         audio += b
-        pad = gap if i < len(pcm) - 1 else TAIL
+        pad = float(scenes[i].get("pause_after", gap)) if i < len(pcm) - 1 else TAIL
         audio += silence(pad)
         t += d + pad
     total = t
@@ -161,14 +187,17 @@ def render(spec_path: Path, fast: bool = False, sheet_only: bool = False) -> dic
         wf.writeframes(bytes(audio))
     starts = [0.0] + [max(0.0, a - 0.25) for a, _ in timeline[1:]]
     ends = starts[1:] + [total]
-    captions = build_captions(scenes, raw, timeline, ends, 1.0, lex, max_chars=int(vcfg.get("caption_chars", 30)))
+    cap_scenes = [{"narration": caption_text(s.get("narration") or "")} for s in scenes]
+    captions = build_captions(cap_scenes, raw, timeline, ends, 1.0, lex, max_chars=int(vcfg.get("caption_chars", 26)))
 
-    stage_scenes = []
+    stage_scenes, music_cues = [], []
     for i, s in enumerate(scenes):
         words = [w for c in captions if starts[i] <= c["start"] < ends[i] for w in c["words"]]
+        sc = resolve_cues({k: v for k, v in s.items() if k in ("visual", "music_cue")}, words, starts[i], f"scene {i}", lex)
         stage_scenes.append({"start": starts[i], "end": ends[i], "headline": s.get("headline", ""), "act": s.get("act", ""),
-                             "source": s.get("source", ""),
-                             "visual": resolve_cues(s.get("visual") or {}, words, starts[i], f"scene {i}")})
+                             "source": s.get("source", ""), "visual": resolve_images(sc.get("visual") or {}, work)})
+        if s.get("music"):
+            music_cues.append((starts[i] + float(sc.get("music_at_s", 0.0)), str(s["music"])))
     data = {"total": total, "series": spec.get("series", ""), "episode": spec.get("episode", 1),
             "scenes": stage_scenes, "captions": captions}
     (work / "stage-data.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -191,9 +220,10 @@ def render(spec_path: Path, fast: bool = False, sheet_only: bool = False) -> dic
         (work / "sfx-events.json").write_text(json.dumps(events, ensure_ascii=False, indent=1), encoding="utf-8")
         if not sheet_only:
             mvcfg = dict(vcfg)
-            if vcfg.get("music") == "synth" and vcfg.get("music_style") == "documentary":
+            if music_cues:
                 from .audio_fx import write_wav
-                mvcfg["music"] = str(write_wav(work / "music-doc.wav", documentary_bed(total)).relative_to(ROOT))
+                from .score import score
+                mvcfg["music"] = str(write_wav(work / "score.wav", score(music_cues, total)).relative_to(ROOT))
             audio_inputs, fc = mix_plan(work, voice_wav, total, events, mvcfg)
             cmd = (["ffmpeg", "-y", "-loglevel", "error",
                     "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-"] + audio_inputs
@@ -269,6 +299,11 @@ def script_markdown(spec: dict[str, Any], timings, total: float) -> str:
     return "\n".join(out) + "\n"
 
 
+# YouTube's "altered or synthetic content" label targets realistic fakes, not a synthetic narrator;
+# a one-line note is still the honest default. Set `disclosure: ""` in the spec to drop it.
+DISCLOSURE = "※ 내레이션은 AI 합성 음성입니다."
+
+
 def youtube_text(spec: dict[str, Any], starts: list[float]) -> str:
     desc = [ln for ln in spec["description"].strip().splitlines() if not re.match(r"^\d\d:\d\d ", ln.strip())]
     while desc and not desc[-1].strip():
@@ -277,7 +312,8 @@ def youtube_text(spec: dict[str, Any], starts: list[float]) -> str:
     tags = " ".join("#" + t.replace(" ", "") for t in spec.get("tags", [])[:6])
     return "\n".join([f"[제목] {spec['title']}", "", "[설명]"] + desc + ["", "⏱ 챕터"] + chap
                      + ["", "📚 참고 자료"] + [f"- {x}" for x in spec.get("sources", [])]
-                     + ["", "※ 대본은 공개 자료를 바탕으로 AI(Claude)의 도움을 받아 작성했고, 내레이션은 AI 음성입니다.", "", tags,
+                     + ([ "", str(spec.get("disclosure", DISCLOSURE)).strip()] if spec.get("disclosure", DISCLOSURE) else [])
+                     + ["", tags,
                         "", "[태그] " + ", ".join(spec.get("tags", []))]) + "\n"
 
 

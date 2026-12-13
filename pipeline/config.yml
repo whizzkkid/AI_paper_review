@@ -43,14 +43,13 @@ longform:                    # 16:9 롱폼(기술 전쟁사 등) — python -m p
   height: 1080
   fps: 30
   tts: "edge"
-  voice: "ko-KR-InJoonNeural"
+  voice: "ko-KR-HyunsuMultilingualNeural"   # 쇼츠에서 흔히 들리는 InJoon 대신, 더 대화체에 가까운 목소리
   gcloud_voice: "ko-KR-Chirp3-HD-Charon"
-  rate: "+8%"
-  gap: 0.55                  # 장면 사이 쉼(초)
-  caption_chars: 30          # 자막 한 줄 최대 글자 수
-  music: "synth"
-  music_style: "documentary" # 롱폼용 느린 단조 배경음
-  music_db: -2
+  rate: "+2%"
+  gap: 0.5                   # 장면 사이 기본 쉼(초) — 장면별 pause_after 로 조절
+  caption_chars: 26          # 자막 한 줄 최대 글자 수
+  music: "synth"             # 장면별 music: pulse | curious | tension | resolve | none (pipeline/score.py)
+  music_db: -1
   sfx: true
   sfx_pack: "soundweaver"
   channel_name: "기술 전쟁사"
