@@ -20,7 +20,7 @@
   --text: #f0f6fc; --panel: rgba(255,255,255,.07); --line: rgba(255,255,255,.16); --dark: #0d1117;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #070a12;
+html, body { margin: 0; word-break: keep-all; width: 1920px; height: 1080px; overflow: hidden; background: #070a12;
   font-family: P, "Noto Sans CJK KR", sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
 #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
 #bg { position: absolute; inset: -120px; background: radial-gradient(ellipse at 50% 10%, #172033 0%, #0b0f18 58%, #050709 100%); }
@@ -440,7 +440,7 @@ V.docpage = (v, box) => {
     const drift = 1 + .018 * prog(lt, cams[k].t, (nxt ? nxt.t : dur) - cams[k].t);
     const cx = box.w / 2, cyy = box.h / 2;
     inner.style.transform = `translate(${cx + (cur.x - cx) * drift}px,${cyy + (cur.y - cyy) * drift}px) scale(${cur.s * drift})`;
-    el.style.opacity = eo(prog(lt, 0, .5));
+    el.style.opacity = v._cut ? 1 : eo(prog(lt, 0, .5));
     hls.forEach(o => { const q = eo(prog(lt, at(o.h, 'at_s', dur * .6), .6)); o.d.style.transform = `scaleX(${q})`; o.d.style.opacity = q > 0 ? 1 : 0; });
     if (stat) { const ts = at(v.stat, 'at_s', dur * .3); pop(stat, prog(lt, ts, .6), 20); stat.querySelector('.v').textContent = countUp(v.stat.value, prog(lt, ts, 1.4)); }
     if (chips) { const tc = at(v, 'chips_at_s', dur * .55); [...chips.children].forEach((c, i) => pop(c, prog(lt, tc + i * .2, .5), 16)); }
@@ -993,6 +993,10 @@ const blobs = [];
 
 window.setup = async (data) => {
   D = data;
+  // same paper page twice in a row → hard cut (a cross-fade would double the text)
+  D.scenes.forEach((s, i) => { const p = D.scenes[i - 1], src = v => ((v || {}).image || {}).src;
+    s.cut = !!(p && (p.visual || {}).type === 'docpage' && (s.visual || {}).type === 'docpage' && src(p.visual) === src(s.visual));
+    if (s.cut) s.visual._cut = true; });
   const blobDefs = [[.88, .1, 1100, '88,166,255', .22], [.08, .7, 1000, '63,208,160', .14], [.5, 1.1, 900, '255,90,110', .08]];
   const bl = document.getElementById('blobs');
   blobDefs.forEach(([x, y, s, c, a]) => { const b = document.createElement('div'); b.className = 'blob';
@@ -1036,7 +1040,7 @@ function renderScene(k, lt, alpha) {
   b.el.style.opacity = alpha;
   if (b.head) [...b.head.querySelectorAll('.w')].forEach((w, i) => { const p = prog(lt, .04 + i * .07, .35);
     w.style.opacity = eo(p); w.style.transform = `translateY(${(1 - eo(p)) * 30}px)`; });
-  const e = eo(prog(lt, 0, .35));
+  const e = b.sc.cut ? 1 : eo(prog(lt, 0, .35));
   const vis = b.el.querySelector('.visual');
   if (vis) vis.style.transform = `translateY(${(1 - e) * 18}px) scale(${1 + .022 * clamp(lt / Math.max(dur, 1))})`;
   return b.inst.update(lt, dur);
@@ -1065,9 +1069,9 @@ window.renderAt = async (t, opts = {}) => {
   let k = D.scenes.findIndex(s => t >= s.start && t < s.end); if (k < 0) k = D.scenes.length - 1;
   Object.entries(built).forEach(([kk, b]) => { if (+kk !== k && +kk !== k - 1) b.el.style.display = 'none'; });
   const sc = D.scenes[k], lt = t - sc.start;
-  if (k > 0 && lt < .3) waits.push(renderScene(k - 1, t - D.scenes[k - 1].start, 1 - eo(lt / .3)));
+  if (k > 0 && lt < .3 && !sc.cut) waits.push(renderScene(k - 1, t - D.scenes[k - 1].start, 1 - eo(lt / .3)));
   else if (built[k - 1]) built[k - 1].el.style.display = 'none';
-  waits.push(renderScene(k, lt, eo(prog(lt, 0, .3))));
+  waits.push(renderScene(k, lt, sc.cut ? 1 : eo(prog(lt, 0, .3))));
   const act = document.getElementById('act');
   if (actShown !== sc.act) { actShown = sc.act; act.textContent = sc.act || ''; act.style.display = sc.act ? '' : 'none'; }
   const fresh = k === 0 || sc.act !== D.scenes[k - 1].act;
