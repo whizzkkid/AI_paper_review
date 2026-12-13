@@ -102,7 +102,8 @@ def char_timer(narration: str, words: list[Word] | None, dur: float):
     return lambda c: dur * c / total
 
 
-def build_captions(scenes, raw, timeline, ends, tempo, lex: dict[str, str] | None = None) -> list[dict[str, Any]]:
+def build_captions(scenes, raw, timeline, ends, tempo, lex: dict[str, str] | None = None,
+                   max_chars: int = 16) -> list[dict[str, Any]]:
     """Captions show the narration as written; timings follow the spoken form (ICLR is timed as 아이클리어)."""
     lex = lex or {}
     caps = []
@@ -110,7 +111,7 @@ def build_captions(scenes, raw, timeline, ends, tempo, lex: dict[str, str] | Non
         n0, n1 = timeline[i]
         words = [(a / tempo, b / tempo, x) for a, b, x in (raw[i][1] or [])] or None
         at = char_timer(speak(s["narration"], lex), words, n1 - n0)
-        chunks = chunk_caption(s["narration"])
+        chunks = chunk_caption(s["narration"], max_chars)
         pos, starts, cw = 0, [], []
         for c in chunks:
             ws = []

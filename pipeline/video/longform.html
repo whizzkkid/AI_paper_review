@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!--
+  Long-form (16:9, 1920x1080) stage for documentary-style episodes (e.g. 기술 전쟁사).
+  Same contract as stage.html: window.setup(data) → window.renderAt(t) is a pure function of time,
+  window.collectEvents() returns the SFX cue sheet, window.thumb(spec) draws the YouTube thumbnail.
+  Visual types: V.<type>(visual, box) → {el, init(), update(lt, dur)}. A visual field `at_s` (seconds
+  from scene start) is filled by the renderer from a `cue:` word in the narration, so motion lands on speech.
+-->
+<style>
+@font-face { font-family: P; src: url(../../assets/fonts/Pretendard-Medium.otf); font-weight: 500; }
+@font-face { font-family: P; src: url(../../assets/fonts/Pretendard-SemiBold.otf); font-weight: 600; }
+@font-face { font-family: P; src: url(../../assets/fonts/Pretendard-Bold.otf); font-weight: 700; }
+@font-face { font-family: P; src: url(../../assets/fonts/Pretendard-ExtraBold.otf); font-weight: 800; }
+@font-face { font-family: P; src: url(../../assets/fonts/Pretendard-Black.otf); font-weight: 900; }
+:root {
+  --accent: #58a6ff; --rival: #3fd0a0; --hi: #ffd640; --good: #3fb950; --bad: #ff5a6e; --muted: #9aa4b2;
+  --text: #f0f6fc; --panel: rgba(255,255,255,.07); --line: rgba(255,255,255,.16); --dark: #0d1117;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #070a12;
+  font-family: P, "Noto Sans CJK KR", sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#bg { position: absolute; inset: -120px; background: radial-gradient(ellipse at 50% 0%, #15213a 0%, #0a0f1b 55%, #06080f 100%); }
+.blob { position: absolute; border-radius: 50%; }
+#grid { position: absolute; inset: -120px; background-size: 80px 80px;
+  background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); }
+#vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%); }
+#fade { position: absolute; left: 0; right: 0; bottom: 0; height: 280px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.74)); }
+#progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+#chrome .series { position: absolute; left: 56px; top: 40px; height: 56px; padding: 0 24px 0 18px; border-radius: 28px;
+  background: rgba(255,255,255,.09); display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 27px; }
+#chrome .series i { width: 14px; height: 14px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 12px var(--bad); }
+#chrome .series b { color: var(--muted); font-weight: 700; }
+#act { position: absolute; right: 56px; top: 40px; height: 56px; padding: 0 26px; border-radius: 28px; border: 2px solid var(--line);
+  display: flex; align-items: center; font-weight: 700; font-size: 26px; color: #cfd8e3; white-space: nowrap; }
+#source { position: absolute; left: 58px; right: 58px; bottom: 20px; font-weight: 500; font-size: 21px; color: rgba(200,210,225,.6);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene { position: absolute; inset: 0; }
+.headline { position: absolute; left: 140px; right: 140px; top: 118px; display: flex; flex-wrap: wrap; justify-content: center;
+  column-gap: .26em; font-weight: 800; font-size: 64px; line-height: 1.15; letter-spacing: -1px; text-shadow: 0 6px 26px rgba(0,0,0,.55); }
+.w { display: inline-block; }
+.hl { color: var(--hi); }
+.br { flex-basis: 100%; height: 0; }
+.visual { position: absolute; left: 160px; width: 1600px; }
+#captions { position: absolute; left: 210px; width: 1500px; top: 874px; height: 128px; display: flex; align-items: center; justify-content: center; }
+.cap { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .25em; text-align: center; font-weight: 800; font-size: 50px; line-height: 1.2;
+  text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, 0 6px 16px rgba(0,0,0,.7); }
+.cap .w.up { opacity: .55; }
+.cap .w.now { color: var(--hi); }
+.cap .w.num { color: #9fd0ff; }
+.cap .w.now.num { color: var(--hi); }
+.ico { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex: none; }
+.note { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 32px; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; padding: 12px 28px; border-radius: 28px; background: rgba(255,255,255,.1); border: 2px solid var(--line);
+  font-weight: 800; font-size: 34px; white-space: nowrap; }
+.card { position: absolute; border-radius: 30px; background: rgba(20,26,38,.92); border: 2px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+
+/* title */
+.bigT { position: absolute; left: 50%; top: 50%; font-weight: 900; font-size: 980px; line-height: 1; color: #fff; pointer-events: none; }
+.t-kicker { position: absolute; left: 0; right: 0; top: 30px; display: flex; justify-content: center; }
+.t-kicker span { padding: 12px 30px; border-radius: 30px; background: var(--bad); font-weight: 800; font-size: 32px; }
+.t-title { position: absolute; left: 0; right: 0; top: 140px; display: flex; flex-wrap: wrap; justify-content: center; column-gap: .25em;
+  font-weight: 900; font-size: 112px; line-height: 1.16; letter-spacing: -2px; text-align: center; text-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.t-line { position: absolute; left: 50%; width: 480px; margin-left: -240px; height: 6px; border-radius: 3px; background: var(--hi); }
+.t-sub { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 40px; color: var(--muted); }
+
+/* counter */
+.cnt { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cnt .ico { width: 124px; height: 124px; background: rgba(88,166,255,.15); }
+.cnt.hl .ico { background: rgba(255,214,64,.16); }
+.cnt .cv { margin-top: 24px; font-weight: 900; font-size: 168px; line-height: 1; letter-spacing: -3px; }
+.cnt.hl .cv { color: var(--hi); text-shadow: 0 0 50px rgba(255,214,64,.35); }
+.cnt .cl { margin-top: 18px; font-weight: 700; font-size: 44px; color: #cfd8e3; }
+.chips { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 22px; }
+.chips .clab { font-weight: 700; font-size: 32px; color: var(--muted); margin-right: 10px; }
+
+/* acronym */
+.acr { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.acr .tile { position: relative; width: 290px; height: 290px; border-radius: 40px; background: linear-gradient(145deg, #22314d, #121a29);
+  border: 3px solid rgba(88,166,255,.45); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 200px; line-height: 1; }
+.acr .tile.lit { background: linear-gradient(145deg, #ffe27a, #f2a516); color: #1a1200; border-color: #ffe27a; }
+.acr .word { margin-top: 28px; font-weight: 800; font-size: 54px; white-space: nowrap; }
+.acr .ko { margin-top: 4px; font-weight: 600; font-size: 34px; color: var(--muted); }
+.acr.hl .word { color: var(--hi); }
+.atag { position: absolute; top: -34px; right: -96px; padding: 10px 22px; border-radius: 20px; background: var(--bad); font-weight: 800; font-size: 30px; white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+
+/* paper */
+.page { position: absolute; background: #fbfbf8; color: #141414; border-radius: 10px; box-shadow: 0 30px 90px rgba(0,0,0,.6); padding: 40px 70px;
+  font-family: "Liberation Serif", "DejaVu Serif", serif; overflow: hidden; }
+.pdate { position: absolute; left: 28px; top: 18px; font: 700 20px P, sans-serif; color: #8a8a8a; }
+.ptitle { text-align: center; font-weight: 700; font-size: 56px; margin-top: 26px; }
+.ptitle span { padding: 0 6px; }
+.ptitle.marked span { background: linear-gradient(transparent 60%, rgba(255,214,64,.75) 60%); }
+.pauth { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 34px; margin-top: 30px; font-size: 29px; }
+.pauth sup { font-size: 19px; }
+.porg { text-align: center; margin-top: 16px; font-size: 23px; color: #555; font-style: italic; }
+.pabs { margin: 30px 70px 0; }
+.pabs b { display: block; text-align: center; font-size: 27px; margin-bottom: 8px; }
+.pabs i { display: block; height: 12px; border-radius: 6px; background: #e3e3dd; margin-top: 13px; }
+.pfoot { position: absolute; left: 60px; bottom: 26px; font-size: 25px; padding: 6px 12px; border-radius: 6px; }
+.pfoot.on { background: rgba(255,214,64,.7); box-shadow: 0 0 0 4px rgba(242,165,22,.9); }
+.aside { position: absolute; padding: 16px 28px; border-radius: 22px; background: #1d2a40; border: 3px solid var(--hi); font-weight: 800; font-size: 32px;
+  color: #ffe9a6; white-space: nowrap; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+
+/* translate */
+.tcard { padding: 30px 40px; }
+.tcard .tl { font-weight: 700; font-size: 30px; color: var(--muted); }
+.tcard .tx { margin-top: 22px; font-weight: 700; font-size: 50px; line-height: 1.3; min-height: 130px; }
+.tcard.dst { border-color: rgba(88,166,255,.65); }
+.tmid { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.tmid .ico { width: 124px; height: 124px; background: rgba(88,166,255,.16); }
+.tarrow { width: 230px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(88,166,255,.15), var(--accent)); transform-origin: left center; }
+.tlab { font-weight: 700; font-size: 30px; color: var(--muted); }
+.caret { display: inline-block; width: 4px; height: 1em; margin-left: 4px; vertical-align: -0.12em; background: var(--accent); }
+
+/* seq */
+.seqrow { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+.stok { padding: 14px 18px; border-radius: 14px; background: #26334a; border: 3px solid #4a6a9a; font-weight: 800; font-size: 38px; white-space: nowrap; }
+.stok.on { background: #2f6fd8; border-color: #9fd0ff; box-shadow: 0 0 30px rgba(88,166,255,.55); }
+.gcell { position: absolute; border-radius: 7px; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.1); }
+.gcell.on { background: #3fd0a0; border-color: #a8f0d6; box-shadow: 0 0 14px rgba(63,208,160,.6); }
+.glab { position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 10px; font-weight: 700; font-size: 30px; color: var(--muted); }
+.seqchip { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+.seqchip span { padding: 12px 30px; border-radius: 28px; background: rgba(255,255,255,.1); font-weight: 800; font-size: 36px; }
+
+/* attention */
+.attrow { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 16px; }
+.atok { padding: 16px 24px; border-radius: 16px; background: #26334a; border: 3px solid #4a6a9a; font-weight: 800; font-size: 44px; white-space: nowrap; }
+.atok.src { background: #3a2f12; border-color: var(--hi); color: var(--hi); }
+.atok.focus { background: #2f6fd8; border-color: #cfe4ff; box-shadow: 0 0 36px rgba(88,166,255,.6); }
+.atok.swapped { border-color: var(--bad); color: #ffd0d6; }
+.attans { position: absolute; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 54px; }
+.attans .it { color: var(--hi); } .attans .tg { color: #9fd0ff; }
+
+/* hbars */
+.hrow { position: absolute; left: 0; right: 0; display: flex; align-items: center; }
+.hrow .lab { width: 430px; padding-right: 30px; text-align: right; font-weight: 700; font-size: 40px; white-space: nowrap; }
+.hrow .track { position: relative; flex: 1; height: 66px; border-radius: 33px; background: rgba(255,255,255,.07); }
+.hrow .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 33px; background: linear-gradient(90deg, #2f6fd8, #6fb4ff); }
+.hrow .fill.hl { background: linear-gradient(90deg, #f2a516, #ffe27a); box-shadow: 0 0 30px rgba(255,214,64,.45); }
+.hrow .val { position: absolute; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 48px; padding-left: 20px; white-space: nowrap; }
+.hrow .val.hl { color: var(--hi); }
+.axisnote { position: absolute; left: 460px; font-weight: 600; font-size: 24px; color: var(--muted); }
+
+/* vbars */
+.bar { position: absolute; border-radius: 22px 22px 8px 8px; background: linear-gradient(180deg, #6fb4ff, #2f6fd8); }
+.bar.hl { background: linear-gradient(180deg, #ffe27a, #f2a516); box-shadow: 0 0 40px rgba(255,214,64,.45); }
+.bar-val { position: absolute; text-align: center; font-weight: 900; font-size: 62px; white-space: nowrap; }
+.bar-val.hl { color: var(--hi); }
+.bar-lab { position: absolute; text-align: center; font-weight: 800; font-size: 44px; line-height: 1.15; }
+.bar-lab small { display: block; font-weight: 600; font-size: 30px; color: var(--muted); }
+
+/* icons */
+.icard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+.icard .ico { width: 140px; height: 140px; background: rgba(88,166,255,.16); }
+.icard .il { font-weight: 800; font-size: 48px; }
+
+/* timeline */
+.tl-line { position: absolute; left: 30px; right: 30px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #2f6fd8, #58a6ff 70%, #3fd0a0); transform-origin: left center; }
+.tl-dot { position: absolute; width: 40px; height: 40px; margin: -17px 0 0 -20px; border-radius: 50%; border: 5px solid #0a0f1b; }
+.tl-date { position: absolute; width: 280px; margin-left: -140px; text-align: center; font-weight: 800; font-size: 36px; }
+.tl-card { width: 290px; margin-left: -145px; padding: 22px 16px; text-align: center; }
+.tl-card .t { font-weight: 800; font-size: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.tl-card .s { margin-top: 8px; font-weight: 600; font-size: 28px; color: var(--muted); }
+
+/* path */
+.pp-person { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 26px; }
+.avatar { width: 150px; height: 150px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 58px;
+  background: linear-gradient(145deg, #34476b, #1a2336); border: 3px solid rgba(255,255,255,.25); }
+.pp-person .n { margin-top: 20px; font-weight: 800; font-size: 40px; }
+.pp-person .r { margin-top: 6px; font-weight: 600; font-size: 26px; color: var(--muted); }
+.pp-step { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 20px; }
+.pp-step .ico { width: 96px; height: 96px; background: rgba(255,255,255,.08); }
+.pp-step .t { font-weight: 800; font-size: 42px; }
+.pp-step .s { font-weight: 600; font-size: 27px; color: var(--muted); line-height: 1.3; }
+.pp-arrow { position: absolute; display: flex; align-items: center; justify-content: center; }
+.pp-badge { position: absolute; padding: 12px 26px; border-radius: 24px; background: var(--hi); color: #1a1200; font-weight: 900; font-size: 34px; white-space: nowrap;
+  box-shadow: 0 14px 40px rgba(255,214,64,.35); }
+
+/* news */
+.news { position: absolute; background: #f2eee4; color: #161616; border-radius: 8px; box-shadow: 0 30px 90px rgba(0,0,0,.6); padding: 40px 60px; overflow: hidden; }
+.news .nk { display: inline-block; padding: 6px 16px; background: #c8102e; color: #fff; font-weight: 800; font-size: 26px; border-radius: 4px; }
+.news .nh { margin-top: 22px; font-weight: 900; font-size: 66px; line-height: 1.18; letter-spacing: -1px; display: flex; flex-wrap: wrap; column-gap: .25em; }
+.news .nu { height: 6px; background: #c8102e; margin-top: 18px; transform-origin: left center; }
+.news .nb { margin-top: 22px; font-weight: 700; font-size: 34px; color: #333; }
+.news .cols { display: flex; gap: 30px; margin-top: 26px; }
+.news .cols div { flex: 1; }
+.news .cols i { display: block; height: 11px; border-radius: 5px; background: #d9d3c4; margin-top: 12px; }
+
+/* donut */
+.dlegend { position: absolute; }
+.dlegend .k { font-weight: 700; font-size: 34px; color: var(--muted); }
+.dlegend .v { margin-top: 6px; font-weight: 900; font-size: 76px; letter-spacing: -1px; }
+.dlegend .v.hl { color: var(--hi); }
+
+/* versus */
+.vs-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 36px 30px; }
+.vs-card .ico { width: 118px; height: 118px; }
+.vs-card .t { margin-top: 20px; font-weight: 800; font-size: 52px; }
+.vs-card .l { margin-top: 10px; font-weight: 600; font-size: 32px; color: var(--muted); line-height: 1.35; }
+.vs-card .v { margin-top: auto; font-weight: 900; font-size: 116px; line-height: 1; letter-spacing: -2px; }
+.vs-mid { position: absolute; left: 50%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: #10151f; border: 3px solid var(--line);
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 42px; color: var(--muted); }
+
+/* scale */
+.beam { position: absolute; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #8b95a5, #cfd8e3, #8b95a5); transform-origin: center center; }
+.pan { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.pan .t { font-weight: 800; font-size: 46px; }
+.pan .s { margin-top: 4px; font-weight: 600; font-size: 28px; color: var(--muted); }
+.pan .v { margin-top: 10px; font-weight: 900; font-size: 60px; }
+.string { position: absolute; width: 3px; background: rgba(207,216,227,.6); transform-origin: top center; }
+
+/* alert */
+.alert-bg { position: absolute; inset: -40px -160px; border-radius: 40px; background: radial-gradient(ellipse at center, rgba(255,40,70,.42), rgba(255,40,70,0) 62%); }
+.alert-ico { position: absolute; left: 50%; width: 170px; height: 170px; margin-left: -85px; border-radius: 50%; background: rgba(255,90,110,.18); border: 4px solid var(--bad);
+  display: flex; align-items: center; justify-content: center; }
+.alert-txt { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; font-size: 190px; letter-spacing: 12px; color: #ff4d64;
+  text-shadow: 0 0 40px rgba(255,60,90,.75), 0 0 120px rgba(255,60,90,.45); }
+.alert-sub { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 38px; color: #ffd0d6; }
+
+/* chat */
+.chat { position: absolute; border-radius: 34px; background: rgba(13,17,26,.92); border: 2px solid var(--line); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.chat-head { height: 84px; display: flex; align-items: center; gap: 14px; padding: 0 30px; border-bottom: 2px solid var(--line);
+  font-weight: 700; font-size: 31px; background: rgba(255,255,255,.04); }
+.chat-head .dot { margin-left: auto; display: flex; gap: 10px; } .chat-head .dot b { width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,.25); }
+.chat-body { position: absolute; top: 84px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.chat-list { padding: 24px 28px 0; }
+.msg-wrap { overflow: hidden; }
+.msg { display: flex; padding-bottom: 18px; }
+.msg.user { justify-content: flex-end; }
+.bubble { position: relative; max-width: 78%; padding: 20px 28px; border-radius: 30px; font-weight: 600; font-size: 36px; line-height: 1.32; }
+.msg.user .bubble { background: #2f6fd8; border-bottom-right-radius: 10px; }
+.msg.ai .bubble { background: #252c3a; border-bottom-left-radius: 10px; }
+.msg.ai.wrong .bubble { border: 3px solid var(--bad); }
+.mark { position: absolute; top: -16px; right: -16px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.mark.wrong { background: var(--bad); }
+.typing .bubble { display: flex; gap: 12px; padding: 28px 32px; }
+.typing .bubble b { width: 15px; height: 15px; border-radius: 50%; background: rgba(255,255,255,.6); }
+.stamp { position: absolute; padding: 16px 32px; border: 7px solid var(--bad); border-radius: 20px; color: var(--bad); font-weight: 900;
+  font-size: 50px; line-height: 1.1; text-align: center; background: rgba(255,255,255,.94); white-space: nowrap; }
+
+/* drop */
+.drop-lab { position: absolute; left: 30px; top: 0; font-weight: 700; font-size: 32px; color: var(--muted); }
+.drop-pct { position: absolute; right: 20px; top: -10px; font-weight: 900; font-size: 150px; color: var(--bad); letter-spacing: -3px; text-shadow: 0 0 50px rgba(255,90,110,.35); }
+.drop-val { position: absolute; right: 30px; padding: 12px 28px; border-radius: 26px; background: rgba(255,90,110,.16); border: 2px solid var(--bad);
+  font-weight: 900; font-size: 46px; color: #ffd0d6; }
+
+/* merge */
+.orb { position: absolute; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.orb .t { font-weight: 900; font-size: 44px; line-height: 1.1; }
+.orb .s { margin-top: 8px; font-weight: 600; font-size: 26px; color: rgba(240,246,252,.75); }
+
+/* people */
+.pcard { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px 16px; }
+.pcard .avatar { width: 92px; height: 92px; font-size: 34px; }
+.pcard .n { margin-top: 14px; font-weight: 800; font-size: 32px; white-space: nowrap; }
+.pcard .to { margin-top: 8px; font-weight: 700; font-size: 26px; color: #9fd0ff; line-height: 1.3; }
+.pcard.hl { border-color: var(--hi); box-shadow: 0 0 0 3px rgba(255,214,64,.4), 0 0 60px rgba(255,214,64,.3); }
+.pcard.hl .to { color: var(--hi); }
+
+/* quote */
+.qmark { position: absolute; left: 0; top: -60px; font-weight: 900; font-size: 300px; line-height: 1; color: var(--accent); opacity: .5; }
+.qtext { position: absolute; left: 70px; display: flex; flex-wrap: wrap; column-gap: .25em; font-weight: 900; font-size: 84px; line-height: 1.2; letter-spacing: -1px; }
+.qby { position: absolute; left: 74px; font-weight: 700; font-size: 32px; color: var(--muted); }
+.qstat { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; border-color: rgba(255,214,64,.6); }
+.qstat .v { font-weight: 900; font-size: 92px; color: var(--hi); letter-spacing: -2px; }
+.qstat .k { margin-top: 10px; font-weight: 700; font-size: 32px; color: #cfd8e3; }
+
+/* cta */
+.next { padding: 44px 50px; border-color: rgba(255,90,110,.55); }
+.next .k { display: inline-block; padding: 10px 24px; border-radius: 24px; background: var(--bad); font-weight: 800; font-size: 30px; }
+.next .t { margin-top: 30px; font-weight: 900; font-size: 92px; letter-spacing: -2px; line-height: 1.1; }
+.next .s { margin-top: 18px; font-weight: 700; font-size: 40px; color: var(--muted); }
+.sub-btn { position: absolute; height: 120px; padding: 0 56px; border-radius: 60px; background: #ff2b46; display: flex; align-items: center; gap: 18px;
+  font-weight: 800; font-size: 46px; white-space: nowrap; box-shadow: 0 16px 50px rgba(255,43,70,.45); }
+.sub-btn.done { background: #3a404c; box-shadow: none; }
+.cursor { position: absolute; width: 78px; height: 78px; }
+.ripple { position: absolute; border-radius: 50%; border: 6px solid rgba(255,255,255,.8); }
+
+/* thumbnail */
+#thumb { position: absolute; inset: 0; display: none; overflow: hidden; }
+#thumb .side { position: absolute; top: 0; bottom: 0; width: 60%; }
+#thumb .tT { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 1000px; line-height: .8; color: transparent;
+  -webkit-text-stroke: 10px rgba(255,214,64,.9); text-shadow: 0 0 80px rgba(255,214,64,.35); }
+#thumb .tk { position: absolute; left: 96px; top: 110px; padding: 16px 34px; border-radius: 34px; background: var(--bad); font-weight: 900; font-size: 46px; }
+#thumb .tl1, #thumb .tl2 { position: absolute; left: 90px; font-weight: 900; font-size: 150px; line-height: 1.05; letter-spacing: -4px; white-space: nowrap;
+  text-shadow: 0 10px 0 rgba(0,0,0,.45), 0 0 60px rgba(0,0,0,.6); }
+#thumb .tl1 { top: 280px; } #thumb .tl2 { top: 470px; }
+#thumb .tag { position: absolute; left: 96px; bottom: 120px; padding: 16px 34px; border-radius: 20px; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.3);
+  font-weight: 800; font-size: 50px; }
+</style>
+<script src="icons.js"></script>
+</head>
+<body>
+<div id="root">
+  <div id="bg"></div><div id="blobs"></div><div id="grid"></div><div id="vignette"></div>
+  <div id="scenes"></div>
+  <div id="fade"></div>
+  <div id="chrome"></div>
+  <div id="source"></div>
+  <div id="captions"></div>
+  <div id="progress"></div>
+  <div id="thumb"></div>
+</div>
+<script>
+'use strict';
+const W = 1920, H = 1080;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, s, d) => clamp((t - s) / d);
+const eo = p => 1 - Math.pow(1 - p, 3);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const eb = p => { const c1 = 1.70158, c3 = c1 + 1; return p <= 0 ? 0 : 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const icon = (name, size, color = 'currentColor', sw = 2) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${(window.ICONS || {})[name] || (window.ICONS || {})['sparkles'] || ''}</svg>`;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+const TONE = { google: '#58a6ff', rival: '#3fd0a0', bad: '#ff5a6e', lock: '#8b95a5', hot: '#ffd640' };
+const tone = t => TONE[t] || '#58a6ff';
+const initials = name => String(name || '').split(/\s+/).filter(Boolean).filter(p => !/^[A-Z]\.$/.test(p)).map(p => p[0]).slice(0, 1)
+  .concat(String(name || '').split(/\s+/).filter(Boolean).slice(-1).map(p => p[0])).join('').toUpperCase();
+const at = (o, key, fallback) => (o && o[key] != null ? +o[key] : fallback);   // cue time (s) or fallback
+const pop = (el, p, dy = 30) => { el.style.opacity = p > 0 ? Math.min(1, p * 2.5) : 0; el.style.transform = `translateY(${(1 - eo(p)) * dy}px) scale(${.9 + .1 * eb(p)})`; };
+
+function rich(text) {
+  const out = [];
+  String(text || '').split('\n').forEach((line, li) => {
+    if (li) out.push('<span class="br"></span>');
+    let word = [], hl = false;
+    const flush = () => { if (word.length) out.push(`<span class="w">${word.map(([t, h]) => h ? `<span class="hl">${esc(t)}</span>` : esc(t)).join('')}</span>`); word = []; };
+    line.split(/(\*\*|\s+)/).forEach(tok => {
+      if (tok === '**') hl = !hl; else if (/^\s+$/.test(tok)) flush(); else if (tok) word.push([tok, hl]);
+    });
+    flush();
+  });
+  return out.join('');
+}
+function fitFont(el, maxW, maxH, min = 28) {
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  for (let i = 0; i < 60 && fs > min && (el.scrollWidth > maxW + 1 || (maxH && el.scrollHeight > maxH + 1)); i++) {
+    fs -= 3; el.style.fontSize = fs + 'px';
+  }
+  return fs;
+}
+function numParts(v) {
+  const s = String(v ?? ''); const m = s.match(/-?\d[\d,]*(?:\.\d+)?/);
+  if (!m) return null;
+  const raw = m[0].replace(/,/g, '');
+  return { pre: s.slice(0, m.index), num: parseFloat(raw), dec: (raw.split('.')[1] || '').length, post: s.slice(m.index + m[0].length), comma: m[0].includes(',') };
+}
+function countUp(v, p) {
+  const n = numParts(v); if (!n || p >= 1 || Math.abs(n.num) < 10) return String(v ?? '');
+  let s = (n.num * eo(p)).toFixed(n.dec);
+  if (s === '-0' || /^-0\.0*$/.test(s)) s = s.slice(1);
+  if (n.comma) s = Number(s).toLocaleString('en-US', { minimumFractionDigits: n.dec, maximumFractionDigits: n.dec });
+  return n.pre + s + n.post;
+}
+
+/* ───────────────────────── visual library ───────────────────────── */
+const V = {};
+
+V.title = (v, box) => {
+  const el = $(`<div style="position:absolute;inset:0">
+    <div class="bigT">T</div>
+    <div class="t-kicker"><span>${esc(v.kicker || '')}</span></div>
+    <div class="t-title">${rich(v.title || '')}</div>
+    <div class="t-line" style="top:${box.h * .74}px"></div>
+    <div class="t-sub" style="top:${box.h * .80}px">${esc(v.sub || '')}</div></div>`);
+  const [T, k, ti, line, sub] = el.children;
+  return { el, init() { fitFont(ti, box.w, box.h * .58, 60); },
+    update(lt) {
+      T.style.opacity = .07 * eo(prog(lt, 0, 1));
+      T.style.transform = `translate(-50%,-52%) scale(${1.18 - .18 * eo(prog(lt, 0, 3))})`;
+      pop(k, prog(lt, .1, .45), -20);
+      [...ti.querySelectorAll('.w')].forEach((w, i) => { const p = prog(lt, .35 + i * .09, .5);
+        w.style.opacity = eo(p); w.style.transform = `translateY(${(1 - eo(p)) * 50}px) scale(${.9 + .1 * eb(p)})`; });
+      line.style.transform = `scaleX(${eo(prog(lt, 1.2, .8))})`;
+      sub.style.opacity = eo(prog(lt, 1.5, .6));
+    } };
+};
+
+V.counter = (v, box) => {
+  const items = (v.items || []).slice(0, 3), n = items.length || 1, chips = v.chips || [];
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const cw = Math.min(640, (box.w - 100 * (n - 1)) / n), x0 = (box.w - (n * cw + (n - 1) * 100)) / 2;
+  const cy = chips.length ? box.h * .02 : box.h * .1;
+  const parts = items.map((it, i) => {
+    const c = $(`<div class="cnt${it.highlight ? ' hl' : ''}" style="left:${x0 + i * (cw + 100)}px;top:${cy}px;width:${cw}px">
+      <div class="ico">${icon(it.icon || 'sparkles', 66, it.highlight ? '#ffd640' : '#9fd0ff', 1.8)}</div>
+      <div class="cv"></div><div class="cl">${esc(it.label || '')}</div></div>`);
+    el.appendChild(c); return { c, it, cv: c.querySelector('.cv') };
+  });
+  let row = null;
+  if (chips.length) { row = $(`<div class="chips" style="top:${box.h * .72}px"><span class="clab">${esc(v.chips_label || '')}</span>${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>`); el.appendChild(row); }
+  return { el, update(lt, dur) {
+    parts.forEach((o, i) => { const t0 = at(o.it, 'at_s', .25 + i * Math.min(3, dur * .3)); const p = prog(lt, t0, .55);
+      pop(o.c, p, 40); o.cv.textContent = countUp(o.it.value, prog(lt, t0, 1.3)); });
+    if (row) { const t0 = at(v, 'chips_at_s', dur * .45); [...row.children].forEach((ch, i) => pop(ch, prog(lt, t0 + i * .22, .4), 24)); }
+  } };
+};
+
+V.acronym = (v, box) => {
+  const L = (v.letters || []).slice(0, 4), n = L.length || 1, tw = 290, gap = 130;
+  const x0 = (box.w - (n * tw + (n - 1) * gap)) / 2, ty = Math.max(30, (box.h - 470) / 2);
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const hiT = (l, dur) => at(l, 'at_s', dur * .35);
+  const parts = L.map((l, i) => {
+    const c = $(`<div class="acr${l.highlight ? ' hl' : ''}" style="left:${x0 + i * (tw + gap)}px;top:${ty}px;width:${tw}px">
+      <div class="tile">${esc(l.ch)}${l.tag ? `<div class="atag">${esc(l.tag)}</div>` : ''}</div><div class="word">${esc(l.word || '')}</div><div class="ko">${esc(l.ko || '')}</div></div>`);
+    el.appendChild(c); return { c, l, tile: c.querySelector('.tile'), word: c.querySelector('.word'), ko: c.querySelector('.ko'), tag: c.querySelector('.atag') };
+  });
+  const hiPart = parts.find(o => o.l.highlight);
+  return { el, update(lt, dur) {
+    const tH = hiPart ? hiT(hiPart.l, dur) : dur;
+    parts.forEach((o, i) => {
+      const p = prog(lt, .15 + i * .2, .45); o.tile.style.opacity = p > 0 ? 1 : 0; o.tile.style.transform = `scale(${eb(p)})`;
+      const tw0 = o.l.highlight ? tH : Math.min(tH - .8, 1.0 + i * .45);
+      const q = eo(prog(lt, tw0, .5)); o.word.style.opacity = q; o.ko.style.opacity = q; o.word.style.transform = `translateY(${(1 - q) * 20}px)`;
+      if (o.l.highlight) { const g = prog(lt, tH, .6); o.tile.classList.toggle('lit', g > 0);
+        o.tile.style.boxShadow = g > 0 ? `0 0 ${80 * g}px rgba(255,214,64,${.55 * g})` : ''; o.c.style.transform = `scale(${1 + .08 * eo(g)})`; }
+      else o.c.style.opacity = 1 - .5 * eo(prog(lt, tH, .6));
+      if (o.tag) { const r = prog(lt, at(o.l, 'tag_at_s', dur * .62), .45); o.tag.style.opacity = r > 0 ? 1 : 0; o.tag.style.transform = `scale(${eb(r)}) rotate(-5deg)`; }
+    });
+  } };
+};
+
+V.paper = (v, box) => {
+  const pw = 1040, ph = box.h - 6;
+  const el = $(`<div style="position:absolute;inset:0">
+    <div class="page" style="left:${(box.w - pw) / 2}px;top:0;width:${pw}px;height:${ph}px">
+      <div class="pdate">${esc(v.date || '')}</div>
+      <div class="ptitle"><span>${esc(v.title)}</span></div>
+      <div class="pauth">${(v.authors || []).map(a => `<span>${esc(a)}<sup>∗</sup></span>`).join('')}</div>
+      <div class="porg">${esc(v.orgs || '')}</div>
+      <div class="pabs"><b>Abstract</b>${'<i></i>'.repeat(5)}</div>
+      <div class="pfoot">${esc(v.footnote || '')}</div>
+    </div>
+    ${v.aside ? `<div class="aside" style="right:-10px;top:${ph * .62}px">${esc(v.aside)}</div>` : ''}</div>`);
+  const page = el.querySelector('.page'), foot = el.querySelector('.pfoot'), aside = el.querySelector('.aside'), ttl = el.querySelector('.ptitle');
+  const names = [...el.querySelectorAll('.pauth span')];
+  return { el, update(lt, dur) {
+    const p = eo(prog(lt, 0, .7)); page.style.opacity = p; page.style.transform = `translateY(${(1 - p) * 60}px) scale(${.96 + .04 * p})`;
+    names.forEach((nm, i) => { nm.style.opacity = eo(prog(lt, .5 + i * .09, .3)); });
+    if (aside) { const q = prog(lt, at(v, 'aside_at_s', dur * .35), .45); aside.style.opacity = q > 0 ? 1 : 0; aside.style.transform = `scale(${eb(q)}) rotate(3deg)`; ttl.classList.toggle('marked', q > 0); }
+    const f = prog(lt, at(v, 'at_s', dur * .7), .4); foot.classList.toggle('on', f > 0);
+    names.forEach(nm => { nm.querySelector('sup').style.color = f > 0 ? '#d08a00' : ''; nm.querySelector('sup').style.fontWeight = f > 0 ? 900 : ''; });
+  } };
+};
+
+V.translate = (v, box) => {
+  const cw = 610, ch = 320, y = (box.h - ch) / 2 - 10;
+  const el = $(`<div style="position:absolute;inset:0">
+    <div class="card tcard" style="left:0;top:${y}px;width:${cw}px;height:${ch}px"><div class="tl">${esc(v.src_lang || '')}</div><div class="tx"></div></div>
+    <div class="tmid" style="left:${cw}px;top:${y}px;width:${box.w - 2 * cw}px;height:${ch}px"><div class="ico">${icon('languages', 68, '#cfe4ff', 1.8)}</div><div class="tarrow"></div><div class="tlab">번역 AI</div></div>
+    <div class="card tcard dst" style="left:${box.w - cw}px;top:${y}px;width:${cw}px;height:${ch}px"><div class="tl">${esc(v.dst_lang || '')}</div><div class="tx"></div></div></div>`);
+  const [srcCard, mid, dstCard] = el.children;
+  const src = srcCard.querySelector('.tx'), dst = dstCard.querySelector('.tx'), arrow = mid.querySelector('.tarrow'), ic = mid.querySelector('.ico');
+  const typed = (s, p, caret) => esc(s.slice(0, Math.round(s.length * p))) + (caret ? '<span class="caret"></span>' : '');
+  return { el, update(lt, dur) {
+    const ps = prog(lt, .3, 1.4); src.innerHTML = typed(v.src || '', ps, ps > 0 && ps < 1);
+    const ta = at(v, 'at_s', Math.min(3, dur * .3));
+    arrow.style.transform = `scaleX(${eo(prog(lt, ta - .7, .6))})`;
+    ic.style.transform = `rotate(${lt > ta - .7 && lt < ta + 1.4 ? Math.sin(lt * 9) * 9 : 0}deg)`;
+    const pd = prog(lt, ta, 1.6); dst.innerHTML = typed(v.dst || '', pd, pd > 0 && pd < 1);
+    dstCard.style.opacity = .35 + .65 * eo(prog(lt, ta - .3, .4));
+  } };
+};
+
+V.seq = (v, box) => {
+  const toks = (v.tokens || []).slice(0, 12), n = toks.length || 1, par = v.mode === 'parallel';
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const ry = box.h * (par ? .3 : .12);
+  const row = $(`<div class="seqrow" style="top:${ry}px"></div>`); el.appendChild(row);
+  const tks = toks.map(t => { const d = $(`<div class="stok">${esc(t)}</div>`); row.appendChild(d); return d; });
+  const svg = svgEl('svg', { width: box.w, height: box.h }); svg.style.cssText = 'position:absolute;left:0;top:0;overflow:visible'; el.appendChild(svg);
+  const cols = 16, rows = 3, cell = 34, gp = 10, gx = (box.w - cols * (cell + gp) + gp) / 2, gy = box.h * .6;
+  const grid = $(`<div style="position:absolute;left:${gx}px;top:${gy}px"></div>`); const cells = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const d = $(`<div class="gcell" style="left:${c * (cell + gp)}px;top:${r * (cell + gp)}px;width:${cell}px;height:${cell}px"></div>`); grid.appendChild(d); cells.push(d); }
+  el.appendChild(grid);
+  el.appendChild($(`<div class="glab" style="top:${gy - 56}px">${icon('cpu', 32, '#9aa4b2', 2)} GPU 코어</div>`));
+  const chip = $(`<div class="seqchip" style="top:${gy + rows * (cell + gp) + 26}px"><span>${esc(v.label || '')}</span></div>`); el.appendChild(chip);
+  const arcs = []; let hidden = null;
+  return { el,
+    init() {
+      const geo = tks.map(t => ({ x: t.offsetLeft + t.offsetWidth / 2, y: ry }));
+      if (par) { for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = geo[i], b = geo[j], h = 40 + Math.abs(b.x - a.x) * .32;
+        const p = svgEl('path', { d: `M${a.x},${a.y - 6} Q${(a.x + b.x) / 2},${a.y - 6 - h} ${b.x},${b.y - 6}`, fill: 'none', stroke: '#58a6ff', 'stroke-width': 2 });
+        svg.appendChild(p); arcs.push(p); } }
+      else { hidden = svgEl('circle', { r: 16, fill: '#ffd640' }); svg.appendChild(hidden); this.geo = geo; }
+    },
+    update(lt, dur) {
+      if (!par) {
+        const step = Math.min(.6, Math.max(.32, (dur * .55) / n)), cur = Math.floor((lt - .5) / step) % (n + 3);
+        tks.forEach((t, i) => { const age = cur - i; let o = .35, on = false;
+          if (lt >= .5 && age === 0) { o = 1; on = true; } else if (lt >= .5 && age > 0) o = Math.max(.2, 1 - age * .1);
+          t.style.opacity = o; t.classList.toggle('on', on); });
+        const live = lt >= .5 && cur < n; cells.forEach((c, k) => c.classList.toggle('on', live && k === cur % cells.length));
+        if (hidden && this.geo) { const i = clamp(cur, 0, n - 1), g = this.geo[i]; hidden.setAttribute('cx', g.x); hidden.setAttribute('cy', ry + 100);
+          hidden.style.opacity = live ? .9 : 0; }
+      } else {
+        const p = prog(lt, .4, .5);
+        tks.forEach(t => { t.style.opacity = .35 + .65 * eo(p); t.classList.toggle('on', p > 0); });
+        arcs.forEach((a, k) => { a.style.opacity = .55 * eo(prog(lt, .8 + k * .01, .4)); });
+        cells.forEach((c, k) => c.classList.toggle('on', lt >= 1.0 + (k % cols) * .02 + Math.floor(k / cols) * .06));
+      }
+      chip.style.opacity = eo(prog(lt, .7, .4));
+    } };
+};
+
+V.attention = (v, box) => {
+  const toks = (v.tokens || []).slice(), n = toks.length, from = v.from || 0, phases = v.phases || [];
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const ry = box.h * .56;
+  const svg = svgEl('svg', { width: box.w, height: box.h }); svg.style.cssText = 'position:absolute;left:0;top:0;overflow:visible'; el.appendChild(svg);
+  const row = $(`<div class="attrow" style="top:${ry}px"></div>`); el.appendChild(row);
+  const tks = toks.map((t, i) => { const d = $(`<div class="atok${i === from ? ' src' : ''}">${esc(t)}</div>`); row.appendChild(d); return d; });
+  const ans = $(`<div class="attans" style="top:${ry + 140}px"></div>`); el.appendChild(ans);
+  let paths = [];
+  const strip = s => String(s).replace(/(이|을|가|를|은|는)$/, '');
+  return { el,
+    init() {
+      const geo = tks.map(t => ({ x: t.offsetLeft + t.offsetWidth / 2 }));
+      paths = geo.map((b, j) => { if (j === from) return null; const a = geo[from], h = 70 + Math.abs(b.x - a.x) * .5;
+        const p = svgEl('path', { d: `M${a.x},${ry - 8} Q${(a.x + b.x) / 2},${ry - 8 - h} ${b.x},${ry - 8}`, fill: 'none', 'stroke-linecap': 'round' });
+        svg.appendChild(p); return p; });
+    },
+    update(lt, dur) {
+      const ph = phases.map(p => ({ ...p, t: at(p, 'at_s', (p.at || 0) * dur) }));
+      let k = -1; ph.forEach((p, i) => { if (lt >= p.t) k = i; });
+      tks.forEach((t, i) => { const p = prog(lt, .1 + i * .07, .35); t.style.opacity = eo(p); t.style.transform = `translateY(${(1 - eo(p)) * 24}px)`; });
+      ph.forEach(p => { if (!p.swap) return; const t = tks[p.swap.i]; const on = lt >= p.t;
+        t.textContent = on ? p.swap.text : toks[p.swap.i]; t.classList.toggle('swapped', on);
+        if (on) t.style.transform = `scale(${1 + .15 * (1 - eo(prog(lt, p.t, .5)))})`; });
+      const cur = k >= 0 ? ph[k] : null, prev = k >= 1 ? ph[k - 1] : null, blend = cur ? eo(prog(lt, cur.t, .8)) : 0;
+      paths.forEach((p, j) => { if (!p) return;
+        const w0 = prev ? (prev.weights[j] || 0) : 0, w1 = cur ? (cur.weights[j] || 0) : 0, w = lerp(w0, w1, blend);
+        const isF = cur && cur.focus === j && blend > .5;
+        p.setAttribute('stroke', isF ? '#ffd640' : '#58a6ff'); p.setAttribute('stroke-width', (2 + 16 * w).toFixed(1));
+        p.style.opacity = cur ? (.12 + .88 * w) : 0; });
+      tks.forEach((t, j) => t.classList.toggle('focus', !!cur && cur.focus === j && blend > .4));
+      if (cur) { ans.innerHTML = `<span class="it">'${esc(strip(toks[from]))}'</span> = <span class="tg">${esc(strip(toks[cur.focus]))}</span>`;
+        ans.style.opacity = eo(prog(lt, cur.t + .4, .4)); } else ans.style.opacity = 0;
+    } };
+};
+
+V.hbars = (v, box) => {
+  const items = (v.items || []).slice(0, 7), n = items.length || 1, unit = v.unit || '', min = +v.min || 0;
+  const noteH = v.note ? 80 : 0;
+  const max = Math.max(...items.map(i => +i.value || 0)) * 1.04;
+  const rowH = Math.min(130, (box.h - noteH - 40) / n), top0 = (box.h - noteH - rowH * n) / 2;
+  const el = $(`<div style="position:absolute;inset:0"></div>`); const parts = [];
+  items.forEach((it, i) => {
+    const row = $(`<div class="hrow" style="top:${top0 + i * rowH}px;height:${rowH}px"><div class="lab">${esc(it.label)}</div><div class="track"><div class="fill${it.highlight ? ' hl' : ''}"></div><div class="val${it.highlight ? ' hl' : ''}"></div></div></div>`);
+    el.appendChild(row); parts.push({ it, fill: row.querySelector('.fill'), val: row.querySelector('.val'), track: row.querySelector('.track') });
+  });
+  if (min) el.appendChild($(`<div class="axisnote" style="top:${top0 + rowH * n - 6}px">※ 눈금은 ${min}부터</div>`));
+  if (v.note) el.appendChild($(`<div class="note" style="bottom:0">${esc(v.note)}</div>`));
+  return { el, update(lt, dur) {
+    parts.forEach((o, i) => {
+      const t0 = at(o.it, 'at_s', .3 + i * Math.min(1.0, dur * .1)), p = eo(prog(lt, t0, 1.1));
+      const tw = o.track.clientWidth - 230, f = ((+o.it.value || 0) - min) / (max - min), w = Math.max(0, tw * f * p);
+      o.fill.style.width = (w > 0 ? Math.max(w, 66) : 0) + 'px'; o.val.style.left = Math.max(w, 66) + 'px';
+      o.val.style.opacity = prog(lt, t0, .3); o.val.textContent = countUp(String(o.it.display ?? o.it.value) + unit, prog(lt, t0, 1.1));
+      if (o.it.highlight) o.fill.style.filter = `brightness(${1 + .15 * Math.sin(lt * 4) * prog(lt, t0 + 1.1, .4)})`;
+    });
+    if (v.note) el.lastElementChild.style.opacity = eo(prog(lt, at(v, 'note_at_s', dur * .55), .5));
+  } };
+};
+
+V.vbars = (v, box) => {
+  const items = (v.items || []).slice(0, 6), n = items.length || 1;
+  const vals = items.map(i => +i.value || 0), lg = !!v.log, base = lg ? Math.min(...vals) / 3 : 0;
+  const f = x => lg ? Math.log10(x / base) : x, max = Math.max(...vals.map(f)) * 1.04;
+  const noteH = v.note ? 64 : 0, labH = 118, valH = 86, plotH = box.h - labH - valH - noteH;
+  const gap = 180, bw = Math.min(230, (box.w - gap * (n + 1)) / n), x0 = (box.w - (n * bw + (n - 1) * gap)) / 2;
+  const el = $(`<div style="position:absolute;inset:0"></div>`); const parts = [];
+  items.forEach((it, i) => {
+    const x = x0 + i * (bw + gap);
+    const bar = $(`<div class="bar${it.highlight ? ' hl' : ''}" style="left:${x}px;width:${bw}px;bottom:${labH + noteH}px;height:0"></div>`);
+    const val = $(`<div class="bar-val${it.highlight ? ' hl' : ''}" style="left:${x - 100}px;width:${bw + 200}px"></div>`);
+    const lab = $(`<div class="bar-lab" style="left:${x - 60}px;width:${bw + 120}px;top:${valH + plotH + 14}px">${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</div>`);
+    el.append(bar, val, lab); parts.push({ it, bar, val, h: plotH * f(+it.value || 0) / max });
+  });
+  if (v.note) el.appendChild($(`<div class="note" style="bottom:0">${esc(v.note)}</div>`));
+  return { el, update(lt, dur) {
+    parts.forEach((o, i) => { const t0 = at(o.it, 'at_s', .3 + i * Math.min(1.5, dur * .2)), p = eo(prog(lt, t0, 1.1)), h = o.h * p;
+      o.bar.style.height = h + 'px'; o.val.style.top = (valH + plotH - h - 80) + 'px'; o.val.style.opacity = prog(lt, t0, .3);
+      o.val.textContent = countUp(String(o.it.display ?? o.it.value), prog(lt, t0, 1.1));
+      if (o.it.highlight) o.bar.style.filter = `brightness(${1 + .15 * Math.sin(lt * 4) * prog(lt, t0 + 1.1, .4)})`; });
+    if (v.note) el.lastElementChild.style.opacity = eo(prog(lt, at(v, 'note_at_s', dur * .75), .5));
+  } };
+};
+
+V.icons = (v, box) => {
+  const items = (v.items || []).slice(0, 5), n = items.length || 1, cw = 300, gap = 60, ch = 300;
+  const x0 = (box.w - (n * cw + (n - 1) * gap)) / 2, y = (box.h - ch - (v.note ? 80 : 0)) / 2;
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const parts = items.map((it, i) => { const c = $(`<div class="card icard" style="left:${x0 + i * (cw + gap)}px;top:${y}px;width:${cw}px;height:${ch}px">
+      <div class="ico">${icon(it.icon || 'sparkles', 74, '#9fd0ff', 1.8)}</div><div class="il">${esc(it.label || '')}</div></div>`); el.appendChild(c); return { c, it }; });
+  if (v.note) el.appendChild($(`<div class="note" style="bottom:0">${esc(v.note)}</div>`));
+  return { el, update(lt, dur) {
+    parts.forEach((o, i) => pop(o.c, prog(lt, at(o.it, 'at_s', .4 + i * Math.min(1.0, dur * .1)), .5), 40));
+    if (v.note) el.lastElementChild.style.opacity = eo(prog(lt, dur * .35, .5));
+  } };
+};
+
+V.timeline = (v, box) => {
+  const items = (v.items || []).slice(0, 6), n = items.length || 1, ly = box.h * .3, mx = 175;
+  const xs = items.map((_, i) => n === 1 ? box.w / 2 : mx + i * (box.w - 2 * mx) / (n - 1));
+  const el = $(`<div style="position:absolute;inset:0"><div class="tl-line" style="top:${ly - 3}px"></div></div>`);
+  const line = el.firstElementChild;
+  const parts = items.map((it, i) => {
+    const c = tone(it.tone), x = xs[i];
+    const dot = $(`<div class="tl-dot" style="left:${x}px;top:${ly}px;background:${c};box-shadow:0 0 20px ${c}"></div>`);
+    const date = $(`<div class="tl-date" style="left:${x}px;top:${ly - 86}px;color:${c}">${esc(it.date)}</div>`);
+    const card = $(`<div class="card tl-card" style="left:${x}px;top:${ly + 50}px;border-color:${it.tone === 'rival' ? c : 'var(--line)'};${it.tone === 'rival' ? `box-shadow:0 0 50px rgba(63,208,160,.3)` : ''}">
+      <div class="t">${it.tone === 'lock' ? icon('lock', 36, '#8b95a5', 2.4) : ''}${esc(it.label)}</div><div class="s">${esc(it.sub || '')}</div></div>`);
+    el.append(dot, date, card); return { it, dot, date, card };
+  });
+  return { el, update(lt, dur) {
+    line.style.transform = `scaleX(${eo(prog(lt, .1, 1.2))})`;
+    parts.forEach((o, i) => { const t0 = at(o.it, 'at_s', .3 + i * Math.min(1.4, dur * .7 / n)), p = prog(lt, t0, .5);
+      o.dot.style.transform = `scale(${eb(p)})`; o.date.style.opacity = eo(p); pop(o.card, p, 30);
+      if (o.it.tone === 'lock') o.card.style.opacity = Math.min(parseFloat(o.card.style.opacity || 1), .82); });
+  } };
+};
+
+V.path = (v, box) => {
+  const steps = (v.steps || []).slice(0, 3), n = steps.length;
+  const pw = 360, sw = 320, ag = 110, ch = 330;
+  const total = pw + n * (sw + ag), x0 = (box.w - total) / 2, y = (box.h - ch) / 2 + 10;
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const person = $(`<div class="card pp-person" style="left:${x0}px;top:${y}px;width:${pw}px;height:${ch}px">
+    <div class="avatar">${esc(initials(v.name))}</div><div class="n">${esc(v.name || '')}</div><div class="r">${esc(v.role || '')}</div></div>`);
+  el.appendChild(person);
+  const parts = steps.map((s, i) => {
+    const x = x0 + pw + ag + i * (sw + ag), c = tone(s.tone || (i === 0 ? 'google' : 'rival'));
+    const arrow = $(`<div class="pp-arrow" style="left:${x - ag}px;top:${y}px;width:${ag}px;height:${ch}px">${icon('arrow-right', 64, c, 2.6)}</div>`);
+    const card = $(`<div class="card pp-step" style="left:${x}px;top:${y}px;width:${sw}px;height:${ch}px;border-color:${s.tone ? c : 'var(--line)'}">
+      <div class="ico" style="background:${c}22">${icon(s.icon || 'flag', 50, c, 2)}</div><div class="t">${esc(s.label)}</div><div class="s">${esc(s.sub || '')}</div></div>`);
+    el.append(arrow, card); return { s, arrow, card, x };
+  });
+  let badge = null;
+  if (v.badge && parts.length) { const last = parts[parts.length - 1]; badge = $(`<div class="pp-badge" style="left:${last.x + sw / 2}px;top:${y - 78}px">${esc(v.badge)}</div>`); el.appendChild(badge); }
+  return { el, update(lt, dur) {
+    pop(person, prog(lt, .15, .5), 30);
+    parts.forEach((o, i) => { const t0 = at(o.s, 'at_s', .9 + i * Math.min(2.2, dur * .3));
+      o.arrow.style.opacity = eo(prog(lt, t0 - .35, .35)); o.arrow.style.transform = `translateX(${(1 - eo(prog(lt, t0 - .35, .35))) * -30}px)`;
+      pop(o.card, prog(lt, t0, .5), 30); });
+    if (badge) { const q = prog(lt, at(v, 'badge_at_s', dur * .5), .45); badge.style.opacity = q > 0 ? 1 : 0; badge.style.transform = `translateX(-50%) scale(${eb(q)}) rotate(-3deg)`; }
+  } };
+};
+
+V.news = (v, box) => {
+  const nw = 1240, nh = box.h - 20;
+  const el = $(`<div style="position:absolute;inset:0"><div class="news" style="left:${(box.w - nw) / 2}px;top:10px;width:${nw}px;height:${nh}px">
+    <span class="nk">${esc(v.kicker || '')}</span><div class="nh">${rich(v.head || '')}</div><div class="nu"></div><div class="nb">${esc(v.body || '')}</div>
+    <div class="cols">${'<div>' + '<i></i>'.repeat(6) + '</div>'}${'<div>' + '<i></i>'.repeat(6) + '</div>'}${'<div>' + '<i></i>'.repeat(6) + '</div>'}</div></div></div>`);
+  const card = el.firstElementChild, u = card.querySelector('.nu'), body = card.querySelector('.nb');
+  return { el, init() { fitFont(card.querySelector('.nh'), nw - 120, 180, 40); },
+    update(lt, dur) {
+      const p = eo(prog(lt, 0, .55)); card.style.opacity = p; card.style.transform = `scale(${1.12 - .12 * p}) rotate(${-2.5 + 1.5 * p}deg)`;
+      u.style.transform = `scaleX(${eo(prog(lt, .7, .7))})`;
+      body.style.opacity = eo(prog(lt, at(v, 'at_s', dur * .55), .5));
+    } };
+};
+
+V.donut = (v, box) => {
+  const R = Math.min(230, box.h * .38), cx = box.w * .3, cy = box.h / 2, C = 2 * Math.PI * R;
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const svg = svgEl('svg', { width: box.w, height: box.h }); svg.style.cssText = 'position:absolute;left:0;top:0';
+  const ringBg = svgEl('circle', { cx, cy, r: R, fill: 'none', stroke: 'rgba(255,255,255,.1)', 'stroke-width': 86 });
+  const rest = svgEl('circle', { cx, cy, r: R, fill: 'none', stroke: '#2f6fd8', 'stroke-width': 86, 'stroke-dasharray': `0 ${C}`, transform: `rotate(-90 ${cx} ${cy})` });
+  const seg = svgEl('circle', { cx, cy, r: R, fill: 'none', stroke: '#ffd640', 'stroke-width': 86, 'stroke-dasharray': `0 ${C}`, transform: `rotate(-90 ${cx} ${cy})` });
+  const ctext = svgEl('text', { x: cx, y: cy + 34, 'text-anchor': 'middle', 'font-size': 104, 'font-weight': 900, fill: '#ffd640' });
+  svg.append(ringBg, rest, seg, ctext); el.appendChild(svg);
+  const lg = $(`<div class="dlegend" style="left:${box.w * .58}px;top:${cy - 190}px">
+    <div class="k">${esc(v.total_label || '')}</div><div class="v">${esc(v.total || '')}</div>
+    <div class="k" style="margin-top:44px;color:#ffd640">${esc(v.label || '')}</div><div class="v hl"></div></div>`);
+  el.appendChild(lg);
+  const [k1, v1, k2, v2] = lg.children;
+  return { el, update(lt, dur) {
+    const pr = eo(prog(lt, .2, 1.0)); rest.setAttribute('stroke-dasharray', `${C * pr} ${C}`);
+    pop(k1, prog(lt, .3, .5), 20); pop(v1, prog(lt, .4, .5), 20);
+    const ts = at(v, 'at_s', dur * .55), ps = eo(prog(lt, ts, 1.2)), frac = (+v.value || 0) / 100;
+    seg.setAttribute('stroke-dasharray', `${C * frac * ps} ${C}`);
+    ctext.textContent = ps > 0 ? Math.round((+v.value || 0) * ps) + '%' : '';
+    pop(k2, prog(lt, ts, .5), 20); pop(v2, prog(lt, ts + .2, .5), 20); v2.textContent = countUp(v.display || '', prog(lt, ts, 1.2));
+  } };
+};
+
+V.versus = (v, box) => {
+  const cw = 640, ch = box.h - (v.value_label ? 70 : 10);
+  const side = (s, x) => { const c = tone(s.tone); return $(`<div class="card vs-card" style="left:${x}px;top:0;width:${cw}px;height:${ch}px;border-color:${c}66">
+    <div class="ico" style="background:${c}26">${icon(s.icon || 'sparkles', 64, c, 2)}</div><div class="t">${esc(s.title || '')}</div>
+    <div class="l">${(s.lines || []).map(esc).join('<br>')}</div><div class="v" style="color:${c}"></div></div>`); };
+  const L = side(v.left || {}, 0), Rr = side(v.right || {}, box.w - cw);
+  const mid = $(`<div class="vs-mid" style="top:${ch / 2 - 60}px">VS</div>`);
+  const el = $(`<div style="position:absolute;inset:0"></div>`); el.append(L, Rr, mid);
+  if (v.value_label) el.appendChild($(`<div class="note" style="bottom:0">${esc(v.value_label)}</div>`));
+  const lv = L.querySelector('.v'), rv = Rr.querySelector('.v');
+  return { el, update(lt, dur) {
+    const pl = prog(lt, at(v.left, 'at_s', .2), .5), pr = prog(lt, at(v.right, 'at_s', dur * .32), .5);
+    L.style.opacity = eo(pl); L.style.transform = `translateX(${(1 - eo(pl)) * -80}px)`;
+    Rr.style.opacity = eo(pr); Rr.style.transform = `translateX(${(1 - eo(pr)) * 80}px)`;
+    mid.style.transform = `scale(${eb(prog(lt, .4, .5))})`;
+    const tv = at(v, 'value_at_s', dur * .55);
+    lv.textContent = lt >= tv ? countUp((v.left || {}).value, prog(lt, tv, 1)) : ''; rv.textContent = lt >= tv + .3 ? countUp((v.right || {}).value, prog(lt, tv + .3, 1)) : '';
+    if (v.value_label) el.lastElementChild.style.opacity = eo(prog(lt, tv, .5));
+  } };
+};
+
+V.scale = (v, box) => {
+  const cx = box.w / 2, py = 90, Lh = 560, pw = 460, ph = 230, hang = 130;
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const post = $(`<div style="position:absolute;left:${cx - 7}px;top:${py}px;width:14px;height:${box.h - py - 20}px;border-radius:7px;background:linear-gradient(#cfd8e3,#5b6474)"></div>`);
+  const base = $(`<div style="position:absolute;left:${cx - 170}px;top:${box.h - 30}px;width:340px;height:22px;border-radius:11px;background:#5b6474"></div>`);
+  const knob = $(`<div style="position:absolute;left:${cx - 22}px;top:${py - 22}px;width:44px;height:44px;border-radius:50%;background:#cfd8e3"></div>`);
+  const beam = $(`<div class="beam" style="left:${cx - Lh}px;top:${py - 7}px;width:${2 * Lh}px"></div>`);
+  const mk = (s) => { const c = tone(s.tone); return $(`<div class="card pan" style="width:${pw}px;height:${ph}px;border-color:${c}88">
+      <div class="t" style="color:${c}">${esc(s.title || '')}</div><div class="s">${esc(s.sub || '')}</div><div class="v"></div></div>`); };
+  const lp = mk(v.left || {}), rp = mk(v.right || {});
+  const ls = $(`<div class="string"></div>`), rs = $(`<div class="string"></div>`);
+  el.append(post, base, ls, rs, beam, knob, lp, rp);
+  return { el, update(lt, dur) {
+    const tt = at(v, 'at_s', dur * .4), p = prog(lt, tt, 1.6);
+    const ang = 13 * eio(Math.min(1, p * 1.3)) + (p > 0 ? 2.2 * Math.sin(p * 14) * (1 - p) : 0), r = ang * Math.PI / 180;
+    beam.style.transform = `rotate(${ang}deg)`;
+    const ends = [[cx - Lh * Math.cos(r), py - Lh * Math.sin(r)], [cx + Lh * Math.cos(r), py + Lh * Math.sin(r)]];
+    [[lp, ls, ends[0]], [rp, rs, ends[1]]].forEach(([pan, st, [x, y]]) => {
+      pan.style.left = (x - pw / 2) + 'px'; pan.style.top = (y + hang) + 'px';
+      st.style.left = (x - 1.5) + 'px'; st.style.top = y + 'px'; st.style.height = hang + 'px'; });
+    const a = eo(prog(lt, .2, .6)); el.style.opacity = a;
+    lp.querySelector('.v').textContent = lt >= tt - .8 ? (v.left || {}).value || '' : '';
+    rp.querySelector('.v').textContent = lt >= tt - .8 ? (v.right || {}).value || '' : '';
+  } };
+};
+
+V.alert = (v, box) => {
+  const el = $(`<div style="position:absolute;inset:0">
+    <div class="alert-bg"></div>
+    <div class="alert-ico" style="top:${box.h * .02}px">${icon('triangle-alert', 96, '#ff5a6e', 2.2)}</div>
+    <div class="alert-txt" style="top:${box.h * .26}px">${esc(v.text || 'CODE RED')}</div>
+    <div class="alert-sub" style="top:${box.h * .6}px">${esc(v.sub || '')}</div>
+    <div class="chips" style="top:${box.h * .76}px"><span class="clab">${esc(v.chips_label || '')}</span>${(v.chips || []).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>`);
+  const [bg, ic, txt, sub, chips] = el.children;
+  return { el, update(lt, dur) {
+    const blink = .5 + .5 * Math.sin(lt * 7.5);
+    bg.style.opacity = .35 + .65 * blink * eo(prog(lt, 0, .3));
+    ic.style.transform = `scale(${eb(prog(lt, .05, .45)) * (1 + .06 * blink)})`;
+    const p = prog(lt, .35, .5); txt.style.opacity = p > 0 ? (p < 1 ? (Math.floor(lt * 30) % 2 ? .3 : 1) : 1) : 0;
+    txt.style.transform = `scale(${1.25 - .25 * eo(p)})`;
+    sub.style.opacity = eo(prog(lt, 1.0, .5));
+    const t0 = at(v, 'chips_at_s', dur * .55); [...chips.children].forEach((c, i) => pop(c, prog(lt, t0 + i * .25, .4), 24));
+  } };
+};
+
+V.chat = (v, box) => {
+  const cw = 1180, x = (box.w - cw) / 2;
+  const el = $(`<div style="position:absolute;inset:0"><div class="chat" style="left:${x}px;top:0;width:${cw}px;height:${box.h}px">
+    <div class="chat-head">${icon('bot', 40, '#9fd0ff')}<span>${esc(v.title || 'AI 챗봇')}</span><span class="dot"><b></b><b></b><b></b></span></div>
+    <div class="chat-body"><div class="chat-list"></div></div></div></div>`);
+  const list = el.querySelector('.chat-list');
+  const msgs = (v.messages || []).slice(0, 8).map(m => {
+    const mark = m.mark || '';
+    const w = $(`<div class="msg-wrap"><div class="msg ${m.role === 'user' ? 'user' : 'ai'} ${mark}"><div class="bubble">${esc(m.text)}${
+      mark ? `<span class="mark ${mark}">${icon('x', 30, '#fff', 3)}</span>` : ''}</div></div></div>`);
+    list.appendChild(w); return { w, m, h: 0 };
+  });
+  const typing = $(`<div class="msg-wrap"><div class="msg ai typing"><div class="bubble"><b></b><b></b><b></b></div></div></div>`);
+  list.appendChild(typing);
+  let stamp = null; if (v.stamp) { stamp = $(`<div class="stamp" style="right:${x - 40}px;bottom:40px">${esc(v.stamp)}</div>`); el.appendChild(stamp); }
+  let typingH = 0;
+  return { el,
+    init() { msgs.forEach(o => o.h = o.w.offsetHeight); typingH = typing.offsetHeight; },
+    update(lt, dur) {
+      const n = msgs.length || 1, step = Math.min(1.6, Math.max(.5, (dur * .55 - .3) / n));
+      let total = 0, nextAi = null;
+      msgs.forEach((o, i) => {
+        const t0 = at(o.m, 'at_s', .3 + i * step), p = prog(lt, t0, .35);
+        o.w.style.height = (o.h * eo(p)) + 'px'; total += o.h * eo(p);
+        const msg = o.w.firstElementChild; msg.style.opacity = eo(p); msg.style.transform = `translateY(${(1 - eo(p)) * 24}px)`;
+        if (o.m.role !== 'user' && lt >= t0 - .7 && lt < t0) nextAi = o;
+        const mk = o.w.querySelector('.mark'), bub = o.w.querySelector('.bubble');
+        if (mk) { const tm = at(o.m, 'mark_at_s', t0 + .5), q = prog(lt, tm, .35); mk.style.opacity = q > 0 ? 1 : 0; mk.style.transform = `scale(${eb(q)})`;
+          o.w.firstElementChild.classList.toggle('wrong', q > 0); o.w.firstElementChild.classList.toggle('pre', q <= 0);
+          const sh = prog(lt, tm, .45); bub.style.transform = sh > 0 && sh < 1 ? `translateX(${Math.sin(sh * 34) * 12 * (1 - sh)}px)` : ''; }
+      });
+      if (nextAi) { list.insertBefore(typing, nextAi.w); typing.style.height = typingH + 'px'; total += typingH;
+        typing.querySelectorAll('b').forEach((b, k) => b.style.transform = `translateY(${Math.sin(lt * 10 - k * .9) * 6}px)`); }
+      else typing.style.height = '0px';
+      list.style.transform = `translateY(${Math.min(0, box.h - 84 - 24 - total)}px)`;
+      if (stamp) { const q = prog(lt, at(v, 'stamp_at_s', dur * .75), .35); stamp.style.opacity = q > 0 ? 1 : 0; stamp.style.transform = `scale(${1.6 - .6 * eo(q)}) rotate(-8deg)`; }
+    } };
+};
+
+V.drop = (v, box) => {
+  const gw = box.w - 520, gh = box.h - 120, gx = 30, gy = 80;
+  const N = 60, pts = []; let s = 7;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < N; i++) { const f = i / (N - 1); let y = .22 + (rnd() - .5) * .08;
+    if (f > .55) y = .22 + Math.min(1, (f - .55) / .12) * .58 + (rnd() - .5) * .07; pts.push([gx + f * gw, gy + y * gh]); }
+  const el = $(`<div style="position:absolute;inset:0"><div class="drop-lab">${esc(v.label || '')}</div></div>`);
+  const svg = svgEl('svg', { width: box.w, height: box.h }); svg.style.cssText = 'position:absolute;left:0;top:0';
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = svgEl('path', { d: d + ` L${gx + gw},${gy + gh} L${gx},${gy + gh} Z`, fill: 'rgba(255,90,110,.16)' });
+  const path = svgEl('path', { d, fill: 'none', stroke: '#ff5a6e', 'stroke-width': 7, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  const clip = svgEl('clipPath', { id: 'dropclip' }); const cr = svgEl('rect', { x: 0, y: 0, width: 0, height: box.h }); clip.appendChild(cr);
+  const defs = svgEl('defs'); defs.appendChild(clip); svg.appendChild(defs);
+  const g = svgEl('g', { 'clip-path': 'url(#dropclip)' }); g.append(area, path); svg.appendChild(g);
+  for (let k = 0; k <= 4; k++) svg.insertBefore(svgEl('line', { x1: gx, x2: gx + gw, y1: gy + k * gh / 4, y2: gy + k * gh / 4, stroke: 'rgba(255,255,255,.07)', 'stroke-width': 2 }), g);
+  el.appendChild(svg);
+  const pct = $(`<div class="drop-pct">${esc(v.pct || '')}</div>`), val = $(`<div class="drop-val" style="top:${box.h * .42}px">${esc(v.value || '')}</div>`);
+  el.append(pct, val);
+  return { el, update(lt, dur) {
+    const D = Math.max(2.5, dur * .5), p = prog(lt, .3, D); cr.setAttribute('width', gx + gw * eio(p) + 10);
+    const td = .3 + D * .6; pop(pct, prog(lt, td, .5), -20); pct.textContent = countUp(v.pct || '', prog(lt, td, .9));
+    pop(val, prog(lt, at(v, 'at_s', td + 1.2), .5), 20);
+  } };
+};
+
+V.merge = (v, box) => {
+  const r = 165, cy = box.h / 2, ax = 260, bx = 860, mx = 560, px = 1330;
+  const orb = (s, c, rr) => $(`<div class="orb" style="width:${2 * rr}px;height:${2 * rr}px;background:radial-gradient(circle at 35% 30%, ${c}cc, ${c}44 70%);border:3px solid ${c}">
+    <div class="t">${esc(s.title || '')}</div><div class="s">${esc(s.sub || '')}</div></div>`);
+  const A = orb(v.a || {}, '#2f6fd8', r), B = orb(v.b || {}, '#7a5cff', r), M = orb(v.result || {}, '#4f7dff', r * 1.25);
+  const arrow = $(`<div class="pp-arrow" style="left:${mx + r * 1.25 + 20}px;top:${cy - 50}px;width:${px - mx - r * 1.25 - 160 - 40}px;height:100px">${icon('arrow-right', 74, '#ffd640', 2.6)}</div>`);
+  const prod = $(`<div class="card pp-step" style="left:${px - 160}px;top:${cy - 150}px;width:420px;height:300px;border-color:#ffd640;box-shadow:0 0 60px rgba(255,214,64,.25)">
+    <div class="ico" style="background:#ffd64026">${icon('sparkles', 54, '#ffd640', 2)}</div><div class="t">${esc((v.product || {}).title || '')}</div><div class="s">${esc((v.product || {}).sub || '')}</div></div>`);
+  const el = $(`<div style="position:absolute;inset:0"></div>`); el.append(A, B, M, arrow, prod);
+  return { el, update(lt, dur) {
+    const tm = at(v, 'at_s', dur * .35), pm = eio(prog(lt, tm, 1.0));
+    [[A, ax, .2], [B, bx, .5]].forEach(([o, x0, t0]) => { const p = prog(lt, t0, .5), x = lerp(x0, mx, pm);
+      o.style.left = (x - r) + 'px'; o.style.top = (cy - r) + 'px'; o.style.transform = `scale(${eb(p) * (1 - .3 * pm)})`; o.style.opacity = p > 0 ? 1 - prog(lt, tm + .8, .3) : 0; });
+    const q = prog(lt, tm + .8, .6); M.style.left = (mx - r * 1.25) + 'px'; M.style.top = (cy - r * 1.25) + 'px';
+    M.style.opacity = q > 0 ? 1 : 0; M.style.transform = `scale(${eb(q)})`; M.style.boxShadow = q > 0 ? `0 0 ${90 * eo(q)}px rgba(79,125,255,.6)` : '';
+    const tp = at(v, 'product_at_s', dur * .72); arrow.style.opacity = eo(prog(lt, tp - .4, .4)); pop(prod, prog(lt, tp, .5), 30);
+  } };
+};
+
+V.people = (v, box) => {
+  const items = (v.items || []).slice(0, 8), cols = 4, gap = 36, noteH = v.note ? 60 : 0;
+  const cw = (box.w - (cols - 1) * gap) / cols, rows = Math.ceil(items.length / cols), ch = Math.min(250, (box.h - noteH - (rows - 1) * gap) / rows);
+  const el = $(`<div style="position:absolute;inset:0"></div>`);
+  const parts = items.map((it, i) => { const c = $(`<div class="card pcard" style="left:${(i % cols) * (cw + gap)}px;top:${Math.floor(i / cols) * (ch + gap)}px;width:${cw}px;height:${ch}px">
+      <div class="avatar">${esc(initials(it.name))}</div><div class="n">${esc(it.name)}</div><div class="to">→ ${esc(it.to || '')}</div></div>`); el.appendChild(c); return { c, it }; });
+  if (v.note) el.appendChild($(`<div class="note" style="bottom:0;font-size:28px">${esc(v.note)}</div>`));
+  return { el, init() { parts.forEach(o => fitFont(o.c.querySelector('.n'), cw - 30, 0, 22)); },
+    update(lt, dur) {
+      const th = at(v, 'at_s', dur * .78);
+      parts.forEach((o, i) => { pop(o.c, prog(lt, .3 + i * .22, .45), 30);
+        if (o.it.highlight) { const g = prog(lt, th, .5); o.c.classList.toggle('hl', g > 0); o.c.style.transform += ` scale(${1 + .06 * eo(g)})`; }
+        else if (lt >= th) o.c.style.opacity = 1 - .45 * eo(prog(lt, th, .5)); });
+      if (v.note) el.lastElementChild.style.opacity = eo(prog(lt, 2.4, .5));
+    } };
+};
+
+V.quote = (v, box) => {
+  const st = v.stat, qw = st ? 1050 : box.w;
+  const el = $(`<div style="position:absolute;inset:0"><div class="qmark">“</div>
+    <div class="qtext" style="top:${box.h * .14}px;width:${qw - 70}px">${rich(v.quote || '')}</div>
+    <div class="qby" style="top:${box.h * .14 + 230}px">— ${esc(v.by || '')}</div></div>`);
+  const [qm, qt, qb] = el.children;
+  let sc = null; if (st) { sc = $(`<div class="card qstat" style="left:${qw + 40}px;top:${box.h * .1}px;width:${box.w - qw - 40}px;height:${box.h * .72}px">
+    <div class="ico" style="width:110px;height:110px;background:rgba(255,214,64,.14)">${icon('search', 58, '#ffd640', 2)}</div><div class="v">${esc(st.value)}</div><div class="k">${esc(st.label || '')}</div></div>`); el.appendChild(sc); }
+  return { el, init() { fitFont(qt, qw - 70, 220, 44); qb.style.top = (box.h * .14 + qt.offsetHeight + 30) + 'px'; },
+    update(lt, dur) {
+      qm.style.opacity = .5 * eo(prog(lt, 0, .5));
+      [...qt.querySelectorAll('.w')].forEach((w, i) => { const p = prog(lt, .25 + i * .1, .4); w.style.opacity = eo(p); w.style.transform = `translateY(${(1 - eo(p)) * 30}px)`; });
+      qb.style.opacity = eo(prog(lt, 1.2, .5));
+      if (sc) pop(sc, prog(lt, at(st, 'at_s', dur * .7), .5), 40);
+    } };
+};
+
+V.cta = (v, box) => {
+  const nw = 860, nh = 430, ny = (box.h - nh) / 2;
+  const el = $(`<div style="position:absolute;inset:0">
+    <div class="card next" style="left:0;top:${ny}px;width:${nw}px;height:${nh}px"><span class="k">${esc(v.next_kicker || '')}</span>
+      <div class="t">${esc(v.next_title || '')}</div><div class="s">${esc(v.next_sub || '')}</div></div>
+    <div class="sub-btn" style="left:${nw + 150}px;top:${box.h / 2 - 60}px">${icon('bell', 50, '#fff', 2.4)}<span>구독하고 다음 전쟁 보기</span></div>
+    <div class="ripple"></div><div class="cursor">${icon('mouse-pointer-2', 78, '#fff', 1.6)}</div></div>`);
+  const [next, btn, rip, cur] = el.children;
+  return { el, update(lt, dur) {
+    pop(next, prog(lt, at(v, 'next_at_s', .4), .6), 40);
+    next.style.boxShadow = `0 0 ${40 + 20 * Math.sin(lt * 3)}px rgba(255,90,110,.25)`;
+    const ts = at(v, 'at_s', dur * .7); pop(btn, prog(lt, ts - 1.2, .5), 30);
+    const bx = nw + 150 + 330, by = box.h / 2 + 10, pc = eio(prog(lt, ts - .9, .9));
+    cur.style.left = lerp(box.w + 60, bx, pc) + 'px'; cur.style.top = lerp(box.h + 40, by, pc) + 'px'; cur.style.opacity = lt > ts - .9 ? 1 : 0;
+    const clicked = lt >= ts; btn.classList.toggle('done', clicked); btn.querySelector('span').textContent = clicked ? '구독 중 ✓' : '구독하고 다음 전쟁 보기';
+    cur.style.transform = `scale(${clicked && lt < ts + .15 ? .85 : 1})`;
+    const rp = prog(lt, ts, .6), rs = 40 + 220 * eo(rp); rip.style.left = (bx - rs / 2) + 'px'; rip.style.top = (by - rs / 2) + 'px';
+    rip.style.width = rip.style.height = rs + 'px'; rip.style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0;
+  } };
+};
+
+/* ───────────────────────── SFX cue sheet ───────────────────────── */
+const EV = {
+  title: () => [{ t: .3, kind: 'riser', d: .9 }, { t: 1.2, kind: 'thud' }],
+  counter: (v, dur) => (v.items || []).slice(0, 3).flatMap((it, i) => { const t0 = at(it, 'at_s', .25 + i * Math.min(3, dur * .3));
+    return [{ t: t0, kind: 'riser', d: 1.1 }, { t: t0 + 1.3, kind: it.highlight ? 'ding' : 'pop' }]; })
+    .concat((v.chips || []).map((_, i) => ({ t: at(v, 'chips_at_s', dur * .45) + i * .22, kind: 'tick' }))),
+  acronym: (v, dur) => { const L = v.letters || [], h = L.find(l => l.highlight);
+    return L.map((_, i) => ({ t: .15 + i * .2, kind: 'pop' })).concat(h ? [{ t: at(h, 'at_s', dur * .35), kind: 'ding' }, { t: at(h, 'tag_at_s', dur * .62), kind: 'pop2' }] : []); },
+  paper: (v, dur) => [{ t: 0, kind: 'whoosh_s' }].concat(v.aside ? [{ t: at(v, 'aside_at_s', dur * .35), kind: 'pop' }] : []).concat([{ t: at(v, 'at_s', dur * .7), kind: 'blip' }]),
+  translate: (v, dur) => { const ta = at(v, 'at_s', Math.min(3, dur * .3)); return [{ t: ta - .7, kind: 'whoosh_s' }, { t: ta, kind: 'shimmer' }]; },
+  seq: (v, dur) => { const n = (v.tokens || []).slice(0, 12).length || 1;
+    if (v.mode === 'parallel') return [{ t: .4, kind: 'zoom' }, { t: 1.0, kind: 'shimmer' }];
+    const step = Math.min(.6, Math.max(.32, (dur * .55) / n)); return Array.from({ length: Math.floor((dur - .6) / step) }, (_, i) => i % (n + 3) < n ? { t: .5 + i * step, kind: 'tick' } : null).filter(Boolean); },
+  attention: (v, dur) => (v.phases || []).flatMap(p => { const t = at(p, 'at_s', (p.at || 0) * dur);
+    return (p.swap ? [{ t, kind: 'pop2' }] : []).concat([{ t: t + .05, kind: 'whoosh_s' }, { t: t + .6, kind: 'ding' }]); }),
+  hbars: (v, dur) => (v.items || []).slice(0, 7).flatMap((it, i) => { const t0 = at(it, 'at_s', .3 + i * Math.min(1.0, dur * .1));
+    return [{ t: t0, kind: 'rise' }].concat(it.highlight ? [{ t: t0 + 1.1, kind: 'ding' }] : []); }),
+  vbars: (v, dur) => (v.items || []).slice(0, 6).flatMap((it, i) => { const t0 = at(it, 'at_s', .3 + i * Math.min(1.5, dur * .2));
+    return [{ t: t0, kind: 'rise' }].concat(it.highlight ? [{ t: t0 + 1.1, kind: 'ding' }] : []); }),
+  icons: (v, dur) => (v.items || []).slice(0, 5).map((it, i) => ({ t: at(it, 'at_s', .4 + i * Math.min(1.0, dur * .1)), kind: 'pop' })),
+  timeline: (v, dur) => { const n = (v.items || []).length || 1;
+    return (v.items || []).map((it, i) => ({ t: at(it, 'at_s', .3 + i * Math.min(1.4, dur * .7 / n)), kind: it.tone === 'lock' ? 'thud' : it.tone === 'rival' ? 'ding' : 'blip' })); },
+  path: (v, dur) => [{ t: .15, kind: 'pop' }].concat((v.steps || []).map((s, i) => ({ t: at(s, 'at_s', .9 + i * Math.min(2.2, dur * .3)), kind: 'whoosh_s' })))
+    .concat(v.badge ? [{ t: at(v, 'badge_at_s', dur * .5), kind: 'ding' }] : []),
+  news: () => [{ t: 0, kind: 'whoosh' }, { t: .45, kind: 'thud' }],
+  donut: (v, dur) => { const ts = at(v, 'at_s', dur * .55); return [{ t: .2, kind: 'whoosh_s' }, { t: ts, kind: 'riser', d: 1.1 }, { t: ts + 1.2, kind: 'ding' }]; },
+  versus: (v, dur) => [{ t: at(v.left, 'at_s', .2), kind: 'whoosh' }, { t: at(v.right, 'at_s', dur * .32), kind: 'whoosh' }, { t: at(v, 'value_at_s', dur * .55), kind: 'pop' }, { t: at(v, 'value_at_s', dur * .55) + .3, kind: 'pop2' }],
+  scale: (v, dur) => [{ t: at(v, 'at_s', dur * .4) + .5, kind: 'thud' }],
+  alert: (v, dur) => [{ t: .1, kind: 'error' }, { t: .95, kind: 'error' }, { t: 1.8, kind: 'error' }]
+    .concat((v.chips || []).map((_, i) => ({ t: at(v, 'chips_at_s', dur * .55) + i * .25, kind: 'pop' }))),
+  chat: (v, dur) => { const msgs = (v.messages || []).slice(0, 8), n = msgs.length || 1, step = Math.min(1.6, Math.max(.5, (dur * .55 - .3) / n)), out = [];
+    msgs.forEach((m, i) => { const t0 = at(m, 'at_s', .3 + i * step); out.push({ t: t0, kind: m.role === 'user' ? 'msg_out' : 'msg_in' });
+      if (m.mark) out.push({ t: at(m, 'mark_at_s', t0 + .5), kind: 'error' }); });
+    if (v.stamp) out.push({ t: at(v, 'stamp_at_s', dur * .75), kind: 'thud' });
+    return out; },
+  drop: (v, dur) => { const D = Math.max(2.5, dur * .5), td = .3 + D * .6; return [{ t: td - .5, kind: 'whoosh_s' }, { t: td, kind: 'thud' }, { t: at(v, 'at_s', td + 1.2), kind: 'pop' }]; },
+  merge: (v, dur) => { const tm = at(v, 'at_s', dur * .35); return [{ t: .2, kind: 'pop' }, { t: .5, kind: 'pop' }, { t: tm, kind: 'whoosh' }, { t: tm + .8, kind: 'shimmer' }, { t: at(v, 'product_at_s', dur * .72), kind: 'ding' }]; },
+  people: (v, dur) => (v.items || []).slice(0, 8).map((_, i) => ({ t: .3 + i * .22, kind: 'tick' })).concat([{ t: at(v, 'at_s', dur * .78), kind: 'ding' }]),
+  quote: (v, dur) => [{ t: .25, kind: 'whoosh_s' }].concat(v.stat ? [{ t: at(v.stat, 'at_s', dur * .7), kind: 'ding' }] : []),
+  cta: (v, dur) => [{ t: at(v, 'next_at_s', .4), kind: 'pop' }, { t: at(v, 'at_s', dur * .7), kind: 'click' }],
+};
+
+window.collectEvents = () => {
+  const out = [];
+  D.scenes.forEach((sc, k) => {
+    const dur = sc.end - sc.start, v = sc.visual || {};
+    out.push({ t: sc.start + (k ? 0 : .02), kind: k ? 'whoosh' : 'intro' });
+    if (k && sc.act !== D.scenes[k - 1].act) out.push({ t: sc.start + .05, kind: 'swell' });
+    (EV[v.type] ? EV[v.type](v, dur) : []).forEach(e => { if (e.kind && e.t >= 0 && e.t < dur - .05) out.push({ ...e, t: +(sc.start + e.t).toFixed(3) }); });
+  });
+  return out;
+};
+
+/* ───────────────────────── runtime ───────────────────────── */
+let D = null; const built = {};
+const blobs = [];
+
+window.setup = async (data) => {
+  D = data;
+  const blobDefs = [[.88, .1, 1100, '88,166,255', .22], [.08, .7, 1000, '63,208,160', .14], [.5, 1.1, 900, '255,90,110', .08]];
+  const bl = document.getElementById('blobs');
+  blobDefs.forEach(([x, y, s, c, a]) => { const b = document.createElement('div'); b.className = 'blob';
+    b.style.cssText = `width:${s}px;height:${s}px;left:${x * W - s / 2}px;top:${y * H - s / 2}px;background:radial-gradient(circle, rgba(${c},${a}) 0%, rgba(${c},0) 66%)`;
+    bl.appendChild(b); blobs.push(b); });
+  document.getElementById('chrome').innerHTML = `<div class="series"><i></i>${esc(D.series)}<b>· EP.${String(D.episode).padStart(2, '0')}</b></div><div id="act"></div>`;
+  await document.fonts.ready;
+  await Promise.all(['500', '600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px P`)));
+  return true;
+};
+
+function build(k) {
+  if (built[k]) return built[k];
+  const sc = D.scenes[k];
+  const el = $(`<div class="scene"></div>`);
+  document.getElementById('scenes').appendChild(el);
+  let head = null, top = 150;
+  if (sc.headline) { head = $(`<div class="headline">${rich(sc.headline)}</div>`); el.appendChild(head);
+    fitFont(head, 1640, 80, 40); top = 118 + head.offsetHeight + 40; }
+  const fn = V[(sc.visual || {}).type] || V.title;
+  const box = { w: 1600, h: 856 - top };
+  const vis = $(`<div class="visual" style="top:${top}px;height:${box.h}px"></div>`);
+  el.appendChild(vis);
+  const inst = fn(sc.visual || {}, box, D);
+  vis.appendChild(inst.el);
+  if (inst.init) inst.init.call(inst);
+  return (built[k] = { el, head, inst, sc });
+}
+
+function renderScene(k, lt, alpha) {
+  const b = build(k); const dur = b.sc.end - b.sc.start;
+  b.el.style.display = '';
+  b.el.style.opacity = alpha;
+  if (b.head) [...b.head.querySelectorAll('.w')].forEach((w, i) => { const p = prog(lt, .04 + i * .07, .35);
+    w.style.opacity = eo(p); w.style.transform = `translateY(${(1 - eo(p)) * 30}px)`; });
+  const e = eo(prog(lt, 0, .35));
+  const vis = b.el.querySelector('.visual');
+  if (vis) vis.style.transform = `translateY(${(1 - e) * 30}px)`;
+  return b.inst.update(lt, dur);
+}
+
+let capIdx = -1;
+function renderCaptions(t, show) {
+  const box = document.getElementById('captions');
+  const i = show ? D.captions.findIndex(c => t >= c.start && t < c.end) : -1;
+  if (i !== capIdx) {
+    capIdx = i; box.innerHTML = '';
+    if (i >= 0) { const c = D.captions[i];
+      box.appendChild($(`<div class="cap">${c.words.map(w => `<span class="w${/\d/.test(w.text) ? ' num' : ''}">${esc(w.text)}</span>`).join('')}</div>`));
+      fitFont(box.firstElementChild, 1500, 124, 34); }
+  }
+  if (i >= 0) { const c = D.captions[i]; const spans = box.querySelectorAll('.w');
+    let cur = -1; c.words.forEach((w, j) => { if (t >= w.t) cur = j; });
+    spans.forEach((s, j) => { s.classList.toggle('now', j === cur); s.classList.toggle('up', j > cur); }); }
+}
+
+let actShown = null, srcShown = null;
+window.renderAt = async (t, opts = {}) => {
+  const waits = [];
+  const ox = Math.sin(2 * Math.PI * t / 16) * 40, oy = Math.cos(2 * Math.PI * t / 19) * 30;
+  document.getElementById('bg').style.transform = `translate(${ox * .4}px,${oy * .4}px)`;
+  document.getElementById('grid').style.transform = `translate(${ox}px,${oy}px)`;
+  blobs.forEach((b, i) => b.style.transform = `translate(${Math.sin(t / (6 + i) + i) * 70}px,${Math.cos(t / (7 + i) + i) * 50}px)`);
+  document.getElementById('progress').style.width = (W * clamp(t / D.total)) + 'px';
+  let k = D.scenes.findIndex(s => t >= s.start && t < s.end); if (k < 0) k = D.scenes.length - 1;
+  Object.entries(built).forEach(([kk, b]) => { if (+kk !== k && +kk !== k - 1) b.el.style.display = 'none'; });
+  const sc = D.scenes[k], lt = t - sc.start;
+  if (k > 0 && lt < .3) waits.push(renderScene(k - 1, t - D.scenes[k - 1].start, 1 - eo(lt / .3)));
+  else if (built[k - 1]) built[k - 1].el.style.display = 'none';
+  waits.push(renderScene(k, lt, eo(prog(lt, 0, .3))));
+  const act = document.getElementById('act');
+  if (actShown !== sc.act) { actShown = sc.act; act.textContent = sc.act || ''; act.style.display = sc.act ? '' : 'none'; }
+  const fresh = k === 0 || sc.act !== D.scenes[k - 1].act;
+  act.style.opacity = fresh ? eo(prog(lt, .2, .5)) : 1;
+  act.style.borderColor = fresh && lt < 2.5 ? 'rgba(255,214,64,.8)' : '';
+  const src = document.getElementById('source');
+  if (srcShown !== k) { srcShown = k; src.textContent = sc.source ? '출처 · ' + sc.source : ''; }
+  src.style.opacity = eo(prog(lt, .4, .6));
+  renderCaptions(t, opts.captions !== false);
+  await Promise.all(waits);
+  return true;
+};
+
+window.thumb = async (th) => {
+  ['scenes', 'chrome', 'captions', 'progress', 'source', 'fade'].forEach(id => document.getElementById(id).style.display = 'none');
+  const el = document.getElementById('thumb'); el.style.display = 'block';
+  const lines = th.lines || [];
+  el.innerHTML = `<div class="side" style="left:0;background:linear-gradient(100deg, rgba(47,111,216,.55), rgba(47,111,216,0))"></div>
+    <div class="side" style="right:0;background:linear-gradient(260deg, rgba(63,208,160,.45), rgba(63,208,160,0))"></div>
+    <div class="tT">T</div>
+    <div class="tk">${esc(th.kicker || '')}</div>
+    <div class="tl1">${rich(lines[0] || '')}</div><div class="tl2">${rich(lines[1] || '')}</div>
+    ${th.tag ? `<div class="tag">${esc(th.tag)}</div>` : ''}`;
+  el.querySelectorAll('.tl1 .w, .tl2 .w').forEach(w => w.style.marginRight = '.22em');
+  await document.fonts.ready;
+  return true;
+};
+</script>
+</body>
+</html>

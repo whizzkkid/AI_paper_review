@@ -38,6 +38,23 @@ video:
   sfx_pack: "soundweaver"     # soundweaver: SoundWeaver 플러그인 효과음(MIT) · synth: 코드로 합성
 
 
+longform:                    # 16:9 롱폼(기술 전쟁사 등) — python -m pipeline.render_longform <spec>
+  width: 1920
+  height: 1080
+  fps: 30
+  tts: "edge"
+  voice: "ko-KR-InJoonNeural"
+  gcloud_voice: "ko-KR-Chirp3-HD-Charon"
+  rate: "+8%"
+  gap: 0.55                  # 장면 사이 쉼(초)
+  caption_chars: 30          # 자막 한 줄 최대 글자 수
+  music: "synth"
+  music_style: "documentary" # 롱폼용 느린 단조 배경음
+  music_db: -2
+  sfx: true
+  sfx_pack: "soundweaver"
+  channel_name: "기술 전쟁사"
+
 youtube:
   enabled: false             # 첫 쇼츠를 다듬는 동안 업로드 중지. 준비되면 true로
   privacy: "public"          # public | unlisted | private  (승인 후 업로드 시 적용)

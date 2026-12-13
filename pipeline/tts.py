@@ -38,9 +38,13 @@ def _edge(text: str, out_path: Path, voice: str, rate: str) -> tuple[Path, list[
     import edge_tts.communicate as comm_mod
 
     # edge-tts pins certifi; honour SSL_CERT_FILE so it also works behind TLS-inspecting proxies.
+    # (edge-tts <7.3 keeps it in communicate._SSL_CTX; 7.3+ imports network.SSL_CTX into communicate.)
     ca = os.environ.get("SSL_CERT_FILE")
-    if ca and os.path.exists(ca) and hasattr(comm_mod, "_SSL_CTX"):
-        comm_mod._SSL_CTX = ssl.create_default_context(cafile=ca)
+    if ca and os.path.exists(ca):
+        ctx = ssl.create_default_context(cafile=ca)
+        for name in ("_SSL_CTX", "SSL_CTX"):
+            if hasattr(comm_mod, name):
+                setattr(comm_mod, name, ctx)
 
     async def run() -> list[Word]:
         communicate = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
