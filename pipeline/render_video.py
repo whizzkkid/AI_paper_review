@@ -130,7 +130,8 @@ def build_captions(scenes, raw, timeline, ends, tempo, lex: dict[str, str] | Non
 
 def tts_cached(text: str, out: Path, vcfg: dict[str, Any]):
     """Re-use narration audio when the text/voice did not change (fast re-renders after small edits)."""
-    key = json.dumps([vcfg.get("tts"), vcfg.get("voice"), vcfg.get("gcloud_voice"), vcfg.get("rate"), text], ensure_ascii=False)
+    key = json.dumps([vcfg.get("tts"), vcfg.get("voice"), vcfg.get("gcloud_voice"), vcfg.get("rate"), text]
+                     + ([vcfg["pitch"]] if vcfg.get("pitch") else []), ensure_ascii=False)
     meta = out.with_suffix(".json")
     if out.exists() and meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))

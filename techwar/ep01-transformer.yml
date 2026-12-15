@@ -2,47 +2,72 @@
 # 렌더: SHORTS_CHROMIUM=/opt/pw-browsers/chromium python -m pipeline.render_longform techwar/ep01-transformer.yml
 #
 # 내레이션 표기
-#   " / "  짧은 쉼(0.4초)   " // "  긴 쉼(0.85초): 숨 고르기, 반전 직전
+#   " / "  짧은 쉼   " // "  긴 쉼(숨 고르기, 반전 직전). 문장마다 속도·높낮이·숨이 조금씩 달라집니다.
 #   자막은 적힌 그대로(ChatGPT), 음성은 pronunciation 읽기(챗지피티)로 나갑니다.
 # 장면 필드
 #   source       화면 왼쪽 아래 출처 표기
-#   music        이 장면부터 바뀌는 배경음: pulse | curious | tension | resolve | none (+ music_cue: 바뀌는 단어)
+#   music        이 장면부터 바뀌는 배경음(music_tracks 의 이름) | none (+ music_cue: 바뀌는 단어)
 #   pause_after  다음 장면까지 쉼(초), 기본 0.5
-#   visual.*cue  그 단어를 말하는 순간 애니메이션
-# 사실 확인 메모(2026-12-13 기준)는 파일 맨 아래 factcheck 에 있습니다.
+#   visual.*cue  그 단어를 말하는 순간 움직임/표시
+# 화면 종류
+#   shot   실제 자료 화면(논문 PDF 쪽, 웹페이지, 이미지, GIF)을 그대로 띄우고 카메라 이동 + 손으로 그린 표시
+#          image: arxiv:<id>#<쪽> | pdf:<url>#<쪽> | web:<url> (+clip) | img:<url>     frames: 움직이는 GIF
+#          marks: [{type: hl|box|circle|underline, text: "원문 문구" 또는 rect: [x,y,w,h], cue}]
+#          camera: [{rect: [x,y,w,h]} 또는 {text: "원문 문구", w: 폭 비율}, cue]
+#   clip   여기서 캡처할 수 없는 기사(유료/차단)는 제목만 종이 카드로: 매체·날짜·원제·번역
+#   big    숫자 하나
+# 사실 확인 메모(2026-12-15 기준)는 파일 맨 아래 factcheck 에 있습니다.
 
 stem: techwar-ep01-transformer
 series: 기술 전쟁사
 episode: 1
 title: 트랜스포머는 구글이 만들었는데, 왜 ChatGPT는 오픈AI가 만들었을까
 thumbnail:
+  image: "arxiv:1706.03762#1"
+  camera: [{center: [0.47, 0.26], w: 0.5}]
+  marks:
+    - {type: circle, text: "Attention Is All You Need"}
   kicker: 기술 전쟁사 EP.01
   lines: ["구글이 만든 무기", "**오픈AI**가 먼저 쐈다"]
-  tag: "T = Transformer"
 description: |
   ChatGPT의 T는 트랜스포머입니다. 그리고 트랜스포머는 2017년 구글에서 나온 기술이에요.
   자기 연구실에서 나온 기술을 쥐고도 구글은 왜 먼저 쏘지 못했을까.
-  논문 한 편에서 시작해 바드의 실수, 제미나이의 반격, 그리고 저자 여덟 명의 지금까지 따라가 봤습니다.
+  논문 한 편에서 시작해 바드의 실수, 제미나이의 반격, 그리고 저자 여덟 명의 지금까지 원문 자료로 따라가 봤습니다.
 tags: [기술전쟁사, 트랜스포머, ChatGPT, 구글, 오픈AI, 제미나이, AI역사, Attention Is All You Need, 노암 셰이저]
 sources:
   - "Vaswani et al., Attention Is All You Need, arXiv:1706.03762 (v1 2017.6.12 · 화면은 v7 2023.8)"
+  - "Radford et al., Improving Language Understanding by Generative Pre-Training (OpenAI, 2018)"
   - "Google Research Blog, Transformer: A Novel Neural Network Architecture for Language Understanding (2017.8.31)"
   - "Steven Levy, 8 Google Employees Invented Modern AI. Here's the Inside Story, Wired (2024.3.20)"
   - "Google Blog, Understanding searches better than ever before (2019.10.25)"
   - "Brown et al., Language Models are Few-Shot Learners (2020)"
+  - "Google Research Blog, Towards a Conversational Agent that Can Chat About…Anything (2020.1.28)"
+  - "Google Blog, LaMDA: our breakthrough conversation technology (2021.5.18)"
   - "The Wall Street Journal, How Google Became Cautious of AI and Gave Microsoft an Opening (2023.3.7)"
   - "The Washington Post, The Google engineer who thinks the company's AI has come to life (2022.6.11)"
   - "Alphabet 2022 Form 10-K"
   - "Reuters, For tech giants, AI like Bing and Bard poses billion-dollar search problem (2023.2.22)"
   - "Reuters, ChatGPT sets record for fastest-growing user base (2023.2.1, UBS 추정)"
-  - "The New York Times (2022.12.21 · 2023.1.20)"
+  - "The New York Times, A New Chat Bot Is a 'Code Red' for Google's Search Business (2022.12.21)"
+  - "The New York Times, Google Calls In Help From Larry Page and Sergey Brin for A.I. Fight (2023.1.20)"
+  - "Google Blog, An important next step on our AI journey (2023.2.6)"
   - "Reuters, Alphabet shares dive after Google AI chatbot Bard flubs answer in ad (2023.2.8)"
-  - "Google DeepMind 발표 (2023.4.20) · Gemini 발표 (2023.12.6)"
+  - "ESO, Is this Speck of Light an Exoplanet? (eso0428, 2004) · 이미지 CC BY 4.0"
+  - "Google Blog, Google DeepMind: Bringing together two world-class AI teams (2023.4.20)"
+  - "Google Blog, Introducing Gemini: our largest and most capable AI model (2023.12.6)"
   - "The Wall Street Journal, Google Paid $2.7 Billion to Bring Back an AI Genius Who Quit in Frustration (2024.9.25)"
   - "순다르 피차이, 제미나이 앱 월간 사용자 10억 명 발표 (2026.8.11) · OpenAI DevDay (2026.9.29)"
   - "9to5Google, Gemini's co-lead is leaving Google to join OpenAI (2026.6.17)"
   - "Fortune (2025.2.13), 니키 파마르 앤트로픽 합류 보도"
   - "Nature, 21세기 최다 인용 논문 분석 (2025.4.15) · 인용 수 OpenAlex (2026.12)"
+
+# 배경음: Kevin MacLeod (incompetech.com), CC BY 4.0 — build/assets/music/ 에 받아 둔 파일. 설명란 표기는 자동.
+music_tracks:
+  pulse: "Lightless Dawn.mp3"
+  curious: "Investigations.mp3"
+  tension: "Dark Fog.mp3"
+  resolve: "Clean Soul.mp3"
+music_db: -4
 
 pronunciation:
   ChatGPT: 챗지피티
@@ -52,18 +77,31 @@ pronunciation:
   GPT: 지피티
   RNN: 알엔엔
   GPU: 지피유
+  TPU: 티피유
   BERT: 버트
   Character.AI: 캐릭터 에이아이
 
 scenes:
-  # ── 프롤로그 ─────────────────────────────────────────────
-  - act: 프롤로그
+  # ── 2022년 11월 ─────────────────────────────────────────
+  - act: 2022년 11월
     music: pulse
-    headline: "2022년 11월 30일"
     narration: >-
-      2022년 11월 30일. / 샌프란시스코의 한 회사가, 연구용 미리보기라면서 채팅 사이트를 하나 열었습니다.
-      닷새 만에 사용자가 100만 명을 넘었고, 두 달 뒤엔 한 달 사용자가 1억 명에 이르렀다는 추정까지 나왔죠.
-      // 그게 ChatGPT였습니다.
+      2022년 11월 30일. / 샌프란시스코의 오픈AI가 블로그에 글을 하나 올립니다. 제목은 Introducing ChatGPT.
+      연구용 미리보기라면서, 채팅 사이트를 하나 열었어요.
+    source: "OpenAI 블로그 (2022.11.30) · 제목만 옮겨 적음"
+    visual:
+      type: clip
+      outlet: OpenAI 블로그
+      date: "2022년 11월 30일"
+      head: "Introducing ChatGPT"
+      ko: "연구용 미리보기(research preview)로 공개"
+      tag: 글 제목
+      marks:
+        - {text: "ChatGPT", type: underline, cue: "미리보기라면서,"}
+
+  - act: 2022년 11월
+    narration: >-
+      닷새 만에 사용자가 100만 명을 넘었고, 두 달 뒤엔 한 달 사용자가 1억 명쯤 된다는 추정까지 나왔습니다.
     source: "샘 올트먼 X 게시물(2022.12.5) · Reuters 2023.2.1 (UBS 추정, 월간 사용자)"
     visual:
       type: counter
@@ -71,23 +109,55 @@ scenes:
         - {value: "100만", label: "닷새 만에", icon: users, cue: "닷새"}
         - {value: "1억", label: "두 달 만에 (추정)", icon: rocket, highlight: true, cue: "두"}
 
-  - act: 프롤로그
-    headline: "ChatGPT의 **T**"
+  - act: 2022년 11월
     narration: >-
-      그런데 GPT, 이게 무슨 뜻인지 아세요? 마지막 T가 트랜스포머입니다.
-      재밌는 건, 이 트랜스포머를 처음 만든 곳이 오픈AI가 아니라는 거예요. // 구글이었습니다.
-    source: "Radford et al., Improving Language Understanding by Generative Pre-Training (OpenAI, 2018)"
+      근데 GPT가 무슨 뜻인지 아세요? 이게 오픈AI가 2018년에 낸 첫 GPT 논문인데요.
+      제목 끝에 Generative Pre-Training, / 앞의 두 글자가 여기 있습니다.
+    source: "Radford et al. (OpenAI, 2018) 1쪽"
     visual:
-      type: acronym
-      letters:
-        - {ch: G, word: Generative, ko: 생성하는}
-        - {ch: P, word: Pre-trained, ko: 미리 학습된}
-        - {ch: T, word: Transformer, ko: 트랜스포머, highlight: true, tag: "2017년 구글", cue: "트랜스포머입니다", tag_cue: "구글이었습니다"}
+      type: shot
+      image: "pdf:https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf#1"
+      camera:
+        - {rect: [0.08, 0.06, 0.84, 0.40]}
+        - {text: "Improving Language Understanding by Generative Pre-Training", w: 0.7, cue: "제목"}
+      marks:
+        - {type: hl, text: "Generative Pre-Training", cue: "Generative"}
 
-  - act: 프롤로그
+  - act: 2022년 11월
     narration: >-
-      구글 연구실에서 나온 기술로, 다른 회사가 먼저 세상을 뒤집은 셈이죠.
-      그럼 구글은 그 기술을 쥐고도 왜 먼저 못 쐈을까요? 오늘은 그 이야기를 해 보려고 합니다.
+      그럼 T는요? 2쪽으로 넘기면 이런 문장이 나와요. 모델 구조로는 트랜스포머를 쓴다.
+      옆에 62번 참고문헌이 붙어 있죠.
+    source: "Radford et al. (OpenAI, 2018) 2쪽"
+    visual:
+      type: shot
+      image: "pdf:https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf#2"
+      camera:
+        - {rect: [0.1, 0.02, 0.8, 0.3]}
+        - {text: "we use the Transformer", w: 0.8, cue: "넘기면"}
+      marks:
+        - {type: hl, text: "For our model architecture, we use the Transformer", cue: "모델"}
+        - {type: circle, text: "Transformer [62],", cue: "62번"}
+
+  - act: 2022년 11월
+    narration: >-
+      62번을 찾아가 보면, 2017년 논문 Attention is all you need. 저자는 바스와니, 셰이저, 파마르, 우스코라이트.
+      그때 다 구글에서 일하던 사람들입니다.
+    pause_after: 0.7
+    source: "Radford et al. (OpenAI, 2018) 11쪽 참고문헌"
+    visual:
+      type: shot
+      image: "pdf:https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf#11"
+      camera:
+        - {text: "Attention is all you need.", w: 0.95}
+        - {text: "Attention is all you need.", w: 0.8, cue: "저자는"}
+      marks:
+        - {type: box, text: "Attention is all you need.", cue: "Attention"}
+        - {type: underline, text: "A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit", cue: "바스와니,"}
+
+  - act: 2022년 11월
+    narration: >-
+      ChatGPT의 T, 트랜스포머는 구글에서 나온 기술이었던 거예요. 그런데 왜 세상을 먼저 뒤집은 건 오픈AI였을까요.
+      구글은 그 기술을 쥐고도 왜 먼저 못 쐈을까. 오늘은 그걸 원문 자료로 하나씩 따라가 보겠습니다.
     pause_after: 0.9
     visual:
       type: title
@@ -95,178 +165,207 @@ scenes:
       title: "구글이 만든 무기,\n**오픈AI**가 먼저 쐈다"
       sub: "트랜스포머를 둘러싼 10년"
 
-  # ── 1막 ─────────────────────────────────────────────────
-  - act: 1막 · 여덟 명이 쓴 논문
+  # ── 2017년 ──────────────────────────────────────────────
+  - act: 2017년, 논문 한 편
     music: curious
     narration: ""
     pause_after: 0.2
-    visual: {type: chapter, num: "1막", title: "여덟 명이 쓴 논문", sub: "2017", hold: 2.8}
+    visual: {type: chapter, num: "2017", title: "논문 한 편", sub: "Attention Is All You Need", hold: 2.6}
 
-  - act: 1막 · 여덟 명이 쓴 논문
+  - act: 2017년, 논문 한 편
     narration: >-
-      2017년 6월, 구글의 연구자 여덟 명이 논문 하나를 공개합니다. 제목은 Attention Is All You Need.
-      비틀즈의 All You Need Is Love를 비튼 건데, 제목을 붙인 라이언 존스는 이렇게 말했어요.
+      2017년 6월, 구글 연구자 여덟 명이 올린 논문이 이겁니다. 제목이 Attention Is All You Need.
+      비틀즈 노래 All You Need Is Love를 비튼 건데요, 제목을 붙인 라이언 존스는 나중에 이렇게 말했어요.
       "제가 영국 사람이라서요. / 5초도 안 걸렸어요."
-    source: "arXiv:1706.03762 첫 페이지(v7) · 제목 일화: Wired (2024.3)"
+    source: "arXiv:1706.03762 1쪽(v7) · Google 허가 문구에 따라 출처 표기 · 제목 일화: Wired (2024.3)"
     visual:
-      type: docpage
+      type: shot
       image: "arxiv:1706.03762#1"
-      caption: "arXiv 1706.03762 첫 페이지 · Google 허가 문구에 따라 출처 표기"
       camera:
-        - {t: 0, rect: [0.08, 0.04, 0.84, 0.50]}
-        - {cue: "제목은", rect: [0.26, 0.15, 0.48, 0.10]}
-        - {cue: "라이언", rect: [0.15, 0.27, 0.70, 0.20]}
-      highlights:
-        - {rect: [0.346, 0.190, 0.307, 0.019], cue: "비틀즈의"}
+        - {rect: [0.1, 0.03, 0.8, 0.42]}
+        - {text: "Attention Is All You Need", w: 0.55, cue: "제목이"}
+        - {text: "Llion Jones", w: 0.5, cue: "라이언"}
+      marks:
+        - {type: hl, text: "Attention Is All You Need", cue: "비틀즈"}
+        - {type: circle, text: "Llion Jones", cue: "라이언"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
+  - act: 2017년, 논문 한 편
     narration: >-
-      저자 중 에이단 고메즈는 토론토대학교 학부생 인턴이었습니다. 그 인턴 자리가 원래 박사과정생 몫이었다는 건,
-      나중에야 알았다고 하죠. 그리고 첫 장 아래 각주엔 이런 문장이 있습니다. / 여덟 명 모두 똑같이 기여했고,
-      이름 순서는 무작위라고요.
-    source: "arXiv:1706.03762 첫 페이지 각주 · 인턴 일화: Wired (2024.3)"
+      이름들 밑을 보면 한 명만 소속이 달라요. 에이단 고메즈, 토론토대학교. 당시 학부생 인턴이었습니다.
+      그 자리가 원래 박사과정생 몫이었다는 건 나중에야 알았다고 하고요.
+      그리고 맨 아래 각주엔 이런 말이 있어요. 여덟 명 모두 똑같이 기여했고, / 이름 순서는 무작위다.
+    source: "arXiv:1706.03762 1쪽 · 인턴 일화: Wired (2024.3)"
     visual:
-      type: docpage
+      type: shot
       image: "arxiv:1706.03762#1"
-      caption: "Aidan N. Gomez, University of Toronto (†Work performed while at Google Brain)"
       camera:
-        - {t: 0, rect: [0.30, 0.34, 0.40, 0.07]}
-        - {cue: "각주엔", rect: [0.17, 0.745, 0.66, 0.06]}
-      highlights:
-        - {rect: [0.400, 0.375, 0.141, 0.011], cue: "토론토대학교"}
-        - {rect: [0.196, 0.756, 0.262, 0.012], cue: "똑같이"}
+        - {text: "University of Toronto", w: 0.5}
+        - {text: "Equal contribution. Listing order is random.", w: 0.78, cue: "각주엔"}
+      marks:
+        - {type: circle, text: "University of Toronto", cue: "토론토대학교"}
+        - {type: hl, text: "Equal contribution. Listing order is random.", cue: "똑같이"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
+  - act: 2017년, 논문 한 편
     narration: >-
-      각주엔 누가 무슨 일을 했는지도 적혀 있어요. 맨 처음 나오는 건 야콥 우스코라이트입니다.
-      RNN을 버리고 셀프 어텐션으로 가 보자고 처음 제안한 사람이죠.
+      바로 뒤엔 누가 무슨 일을 했는지가 적혀 있는데, 맨 앞이 야콥 우스코라이트예요.
+      RNN을 셀프 어텐션으로 바꿔 보자고 처음 제안한 사람이죠.
       트랜스포머라는 이름도 처음부터 붙여 뒀는데, 들어온 정보를 바꿔 놓는 장치라는 뜻에,
       어릴 때 갖고 놀던 트랜스포머 장난감 생각도 있었다고 합니다.
-    source: "arXiv:1706.03762 각주 · 이름 유래: Wired (2024.3) 우스코라이트 인터뷰"
+    source: "arXiv:1706.03762 1쪽 각주 · 이름 유래: Wired (2024.3) 우스코라이트 인터뷰"
     visual:
-      type: docpage
+      type: shot
       image: "arxiv:1706.03762#1"
       camera:
-        - {t: 0, rect: [0.40, 0.746, 0.44, 0.034]}
-        - {cue: "트랜스포머라는", rect: [0.36, 0.742, 0.50, 0.045]}
-      highlights:
-        - {rect: [0.462, 0.756, 0.296, 0.012], cue: "RNN을"}
+        - {text: "Jakob proposed replacing RNNs with self-attention", w: 0.72}
+        - {text: "Jakob proposed replacing RNNs with self-attention", w: 0.85, cue: "트랜스포머라는"}
+      marks:
+        - {type: hl, text: "Jakob proposed replacing RNNs with self-attention", cue: "RNN을"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
-    headline: "처음 노린 건 **번역**"
+  - act: 2017년, 논문 한 편
     narration: >-
-      이 논문이 처음 노린 건 번역이었어요. 영어를 독일어로, 영어를 프랑스어로.
-      당시엔 구글 번역을 포함해서 번역 AI 대부분이 RNN이라는 구조를 쓰고 있었는데, / 이게 꽤 답답한 구조였거든요.
-    source: "논문 실험: WMT 2014 영어→독일어 · 영어→프랑스어"
+      석 달 뒤엔 구글 리서치 블로그에 소개 글이 올라옵니다. 글쓴이가 바로 그 야콥이에요.
+      보면 처음 노린 게 번역이었어요. 영어를 독일어로, 영어를 프랑스어로.
+    source: "Google Research 블로그 (2017.8.31)"
     visual:
-      type: translate
-      src_lang: 영어
-      dst_lang: 독일어
-      src: "The animal didn't cross the street"
-      dst: "Das Tier überquerte die Straße nicht"
-      cue: "영어를"
+      type: shot
+      image: "web:https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/"
+      clip: {from: "Transformer: A Novel Neural Network Architecture", to: "speeding up training by up to an order of magnitude", pad: 50}
+      camera:
+        - {rect: [0, 0, 1, 1]}
+        - {text: "English to German and English to French translation benchmarks", w: 1.0, cue: "번역이었어요."}
+      marks:
+        - {type: box, text: "Posted by Jakob Uszkoreit", cue: "야콥이에요."}
+        - {type: hl, text: "English to German and English to French translation benchmarks", cue: "영어를"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
-    headline: "RNN: **한 단어씩, 차례대로**"
+  - act: 2017년, 논문 한 편
     narration: >-
-      RNN은 문장을 앞에서부터 한 단어씩 읽습니다. 앞 단어를 다 처리해야 다음 단어로 넘어갈 수 있어요.
-      문장이 길어지면 앞에서 읽은 내용이 흐려지기 쉽고, 무엇보다 느렸습니다.
-      수천 개 계산을 한꺼번에 하라고 만든 GPU를 사다 놓고, / 한 줄로 세워서 하나씩 시킨 셈이죠.
+      그때 번역 AI는 대부분 RNN이라는 구조를 썼는데, 여기 적힌 대로 한 번에 한 단어씩 읽습니다.
+      앞 단어를 처리해야 다음으로 넘어가요. 문장이 길면 앞에서 읽은 게 흐려지기 쉽고, 무엇보다 느렸죠.
+      바로 아래 문장도 그 얘기예요. 이렇게 차례대로 처리하니까 TPU나 GPU 같은 최신 장비를 제대로 못 쓴다.
+      수천 개 계산을 한꺼번에 하라고 만든 GPU를, / 한 줄로 세워 놓고 하나씩 시킨 셈입니다.
+    source: "Google Research 블로그 (2017.8.31)"
     visual:
-      type: seq
-      mode: rnn
-      tokens: [The, animal, "didn't", cross, the, street, because, it, was, too, tired]
-      label: "한 번에 한 단어"
+      type: shot
+      image: "web:https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/"
+      clip: {from: "RNNs have in recent years become", to: "The sequential nature of RNNs", pad: 40}
+      camera:
+        - {text: "Reading one word at a time", w: 1.0}
+        - {text: "The sequential nature of RNNs", w: 1.0, cue: "아래"}
+      marks:
+        - {type: hl, text: "Reading one word at a time", cue: "한 번에"}
+        - {type: underline, text: "more difficult to fully take advantage of modern fast computing devices such as TPUs and GPUs", cue: "TPU나"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
-    headline: "트랜스포머: **문장 전체를 한 번에**"
+  - act: 2017년, 논문 한 편
     narration: >-
-      트랜스포머는 그 줄을 없앴습니다. 문장을 통째로 펼쳐 놓고, 단어마다 나머지 단어들과 얼마나 관련 있는지를 한꺼번에 계산해요.
-      이게 어텐션입니다. 사실 어텐션 자체는 그 전부터 쓰던 기법이었어요.
-      이 논문이 한 건, RNN을 아예 빼고도 / 어텐션만으로 충분하다는 걸 보여 준 거죠. 제목이 괜히 그런 게 아닙니다.
-    source: "어텐션 기법: Bahdanau et al. (2014) · 논문 초록 \"dispensing with recurrence and convolutions entirely\""
+      트랜스포머는 그 줄을 없앴습니다. 이 움직이는 그림이 구글이 같이 올린 건데요,
+      단어들을 한꺼번에 펼쳐 놓고, 단어마다 나머지 단어들과 얼마나 관련 있는지를 동시에 계산해요. 이게 어텐션입니다.
+      어텐션 자체는 그 전부터 쓰던 기법이었어요. 이 논문은 RNN을 아예 빼고도, / 어텐션만으로 충분하다는 걸 보여 준 거죠.
+      제목이 괜히 그런 게 아닙니다.
+    source: "Google Research 블로그 (2017.8.31) 애니메이션 · 어텐션 기법: Bahdanau et al. (2014)"
     visual:
-      type: seq
-      mode: parallel
-      tokens: [The, animal, "didn't", cross, the, street, because, it, was, too, tired]
-      label: "모든 단어 동시에"
+      type: shot
+      paper: true
+      bg: false
+      frames: {url: "https://3.bp.blogspot.com/-aZ3zvPiCoXM/WaiKQO7KRnI/AAAAAAAAB_8/7a1CYjp40nUg4lKpW7covGZJQAySxlg8QCLcBGAs/s1600/transform20fps.gif", fps: 10, max: 300}
+      camera:
+        - {rect: [0.02, 0.02, 0.96, 0.96]}
 
-  - act: 1막 · 여덟 명이 쓴 논문
-    headline: "'그것'은 무엇을 가리킬까"
+  - act: 2017년, 논문 한 편
     narration: >-
-      구글이 블로그에서 든 예를 하나 볼게요. 동물이 길을 건너지 않았다, / 그것이 너무 피곤했기 때문에.
+      블로그엔 이런 예도 나와요. 동물이 길을 건너지 않았다, / 그것이 너무 피곤했기 때문에.
       여기서 그것은 동물이죠. 그런데 끝을 너무 넓었기 때문에로 바꾸면, 그것은 길이 됩니다.
       사람은 바로 알지만 기계한텐 은근히 어려운 문제인데, 어텐션은 이 연결을 스스로 찾아냅니다.
-    source: "Google Research Blog (2017.8.31) 예시를 한국어로 옮김"
+    source: "Google Research 블로그 (2017.8.31)"
     visual:
-      type: attention
-      tokens: [동물이, 길을, 건너지, 않았다, 그것이, 너무, 피곤했기, 때문에]
-      from: 4
-      phases:
-        - {cue: "여기서", focus: 0, weights: [1.0, 0.25, 0.1, 0.05, 0, 0.08, 0.35, 0.05]}
-        - {cue: "넓었기", swap: {i: 6, text: 넓었기}, focus: 1, weights: [0.2, 1.0, 0.1, 0.05, 0, 0.08, 0.4, 0.05]}
+      type: shot
+      image: "img:https://2.bp.blogspot.com/-2yoN-i1w6M4/WaiBaF3cEOI/AAAAAAAAB_I/okirZsIxxeQe9Rzh7cl3INMpdqgzvSPXQCLcBGAs/s1600/Screen%2BShot%2B2017-08-31%2Bat%2B2.35.34%2BPM.png"
+      paper: true
+      bg: false
+      camera:
+        - {rect: [-0.3, -1.1, 1.6, 3.2]}
+      marks:
+        - {type: underline, rect: [0.89, 0.07, 0.08, 0.13], cue: "피곤했기"}
+        - {type: circle, rect: [0.095, 0.07, 0.12, 0.13], cue: "동물이죠."}
+        - {type: underline, rect: [0.897, 0.6, 0.068, 0.14], cue: "넓었기"}
+        - {type: circle, rect: [0.475, 0.6, 0.095, 0.14], cue: "길이"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
-    headline: "점수는 **최고**, 비용은 **일부**"
+  - act: 2017년, 논문 한 편
     narration: >-
-      성적도 좋았습니다. 영어-독일어 번역 점수에서 기존 최고 기록을 2점 넘게 끌어올렸어요.
-      근데 제 눈엔 이 부분이 더 들어왔습니다. 이 큰 모델을 학습시키는 데 든 게 GPU 여덟 장으로 3.5일.
-      기존 최고 모델들이 쓴 학습 비용의 일부밖에 안 됐다는 거예요.
-    source: "Vaswani et al. (2017) Table 2 · BLEU, WMT 2014 영어→독일어 · NVIDIA P100 8장"
+      성적도 좋았습니다. 논문 초록에 그대로 적혀 있어요. 영어-독일어 번역에서 28.4점, 기존 최고 기록보다 2점 넘게 높다.
+      근데 제 눈엔 이 부분이 더 들어왔어요. GPU 여덟 장으로 3.5일.
+      기존 최고 모델들 학습 비용의 / 일부밖에 안 들었다는 겁니다.
+    source: "arXiv:1706.03762 1쪽 초록 · 8장 = NVIDIA P100 (논문 8쪽)"
     visual:
-      type: hbars
-      min: 20
-      items:
-        - {label: "GNMT+RL 앙상블", value: 26.30, display: "26.30"}
-        - {label: "ConvS2S 앙상블", value: 26.36, display: "26.36"}
-        - {label: "트랜스포머 (big)", value: 28.4, display: "28.4", highlight: true}
-      note: "학습: GPU 8장 × 3.5일"
-      note_cue: "GPU"
+      type: shot
+      image: "arxiv:1706.03762#1"
+      camera:
+        - {text: "Our model achieves 28.4 BLEU", w: 0.62}
+        - {text: "training for 3.5 days on eight GPUs", w: 0.62, cue: "GPU"}
+      marks:
+        - {type: hl, text: "Our model achieves 28.4 BLEU", cue: "28.4점,"}
+        - {type: underline, text: "by over 2 BLEU", cue: "2점"}
+        - {type: box, text: "training for 3.5 days on eight GPUs", cue: "여덟"}
+        - {type: underline, text: "a small fraction of the training costs", cue: "일부밖에"}
 
-  - act: 1막 · 여덟 명이 쓴 논문
+  - act: 2017년, 논문 한 편
     narration: >-
-      이게 논문 3쪽에 실린 트랜스포머 구조도입니다. 인용 수는 세는 곳마다 다른데, 가장 보수적으로 잡아도 13만 번이 넘어요.
+      이게 논문 3쪽에 있는 트랜스포머 구조도입니다. 인용 수는 세는 곳마다 다른데, 가장 보수적으로 잡아도 13만 번이 넘어요.
       2025년 네이처 분석에선 21세기에 가장 많이 인용된 논문 7위였고요.
       GPT, 제미나이, 클로드, 라마까지, / 요즘 이름 들어 본 대형 언어 모델은 거의 다 이 구조에서 출발했습니다.
     pause_after: 0.9
-    source: "Vaswani et al. (2017) Figure 1 · 인용: OpenAlex (2026.12) · Nature (2025.4.15)"
+    source: "arXiv:1706.03762 Figure 1 · 인용: OpenAlex (2026.12) · Nature (2025.4.15)"
     visual:
-      type: docpage
+      type: shot
       image: "arxiv:1706.03762#3"
-      caption: "Figure 1: The Transformer, model architecture (Vaswani et al., 2017)"
       camera:
-        - {t: 0, rect: [0.26, 0.05, 0.48, 0.49]}
-        - {cue: "GPT,", rect: [0.20, 0.06, 0.60, 0.47]}
-      stat: {value: "130,000+", label: "인용 수 (가장 보수적인 집계)", cue: "인용"}
-      chips: [GPT, Gemini, Claude, Llama]
-      chips_cue: "GPT,"
+        - {rect: [0.26, 0.05, 0.48, 0.49]}
+        - {rect: [0.18, 0.04, 0.64, 0.52], cue: "GPT,"}
+      notes:
+        - {text: "인용 13만 회 이상", sub: "OpenAlex 기준, 2026년 12월", cue: "13만", pos: br}
 
-  # ── 2막 ─────────────────────────────────────────────────
-  - act: 2막 · 같은 무기, 다른 선택
+  # ── 2018 – 2022 ─────────────────────────────────────────
+  - act: 같은 무기, 다른 선택
     narration: ""
     pause_after: 0.2
-    visual: {type: chapter, num: "2막", title: "같은 무기, 다른 선택", sub: "2018 – 2022", hold: 2.8}
+    visual: {type: chapter, num: "2018–2022", title: "같은 무기, 다른 선택", hold: 2.6}
 
-  - act: 2막 · 같은 무기, 다른 선택
-    headline: "구글의 선택: **검색**"
+  - act: 같은 무기, 다른 선택
     narration: >-
-      그럼 구글은 이 기술을 썩혔을까요? 아니요. 바로 썼습니다.
-      2018년에 트랜스포머로 BERT라는 모델을 만들었고, 2019년 10월엔 이걸 구글 검색에 넣었어요.
-      구글 스스로 지난 5년 사이 가장 큰 도약이라고 했고, 미국 영어 검색 10건 중 1건에 쓰이기 시작했죠.
-      구글에게 트랜스포머는, 검색을 더 똑똑하게 만드는 부품이었습니다.
-    source: "Google 공식 블로그, 판두 나야크 (2019.10.25)"
+      그럼 구글은 이 기술을 썩혔을까요? 아니요, 바로 썼습니다. 2018년에 트랜스포머로 BERT라는 모델을 만들었고,
+      2019년 10월 구글 블로그에 이 글이 올라와요. BERT를 검색에 넣었다는 발표죠.
+    source: "Google 블로그, 판두 나야크 (2019.10.25)"
     visual:
-      type: quote
-      quote: "지난 5년 사이 검색의\n가장 큰 도약"
-      by: "구글, BERT를 검색에 넣으며 (2019.10)"
-      stat: {value: "10건 중 1건", label: "미국 영어 검색에 적용", cue: "미국"}
+      type: shot
+      image: "web:https://blog.google/products/search/search-language-understanding-bert/"
+      clip: {from: "Understanding searches better than ever before", to: "Google Fellow and Vice President, Search", pad: 60}
+      camera:
+        - {rect: [0, 0, 1, 1]}
+      marks:
+        - {type: box, text: "Understanding searches better than ever before", cue: "블로그에"}
+        - {type: hl, text: "Oct 25, 2019", cue: "발표죠."}
 
-  - act: 2막 · 같은 무기, 다른 선택
-    headline: "오픈AI의 선택: **계속 키우기**"
+  - act: 같은 무기, 다른 선택
     narration: >-
-      같은 시기 오픈AI는 다른 데 걸었습니다. 트랜스포머를 가져다가, / 계속 키운 거예요.
+      본문을 보면 구글 스스로 지난 5년 사이 가장 큰 도약이라고 썼고, 미국 영어 검색 10건 중 1건에 쓰인다고 했습니다.
+      구글한테 트랜스포머는, / 검색을 더 똑똑하게 만드는 부품이었던 거예요.
+    source: "Google 블로그 (2019.10.25)"
+    visual:
+      type: shot
+      image: "web:https://blog.google/products/search/search-language-understanding-bert/"
+      clip: {from: "With the latest advancements", to: "one in 10 searches in the U.S. in English"}
+      camera:
+        - {text: "the biggest leap forward in the past five years", w: 1.0}
+        - {text: "one in 10 searches in the U.S. in English", w: 1.0, cue: "미국"}
+      marks:
+        - {type: hl, text: "the biggest leap forward in the past five years", cue: "5년"}
+        - {type: underline, text: "one in 10 searches in the U.S. in English", cue: "10건"}
+
+  - act: 같은 무기, 다른 선택
+    headline: "GPT 파라미터 수"
+    narration: >-
+      같은 시기 오픈AI는 다른 데 걸었어요. 트랜스포머를 가져다가, / 계속 키운 겁니다.
       2018년 GPT-1이 파라미터 1억 1700만 개. 이듬해 GPT-2가 15억 개. 2020년 GPT-3는 1750억 개.
-      2년 사이에 1,500배 가까이 커졌습니다.
+      2년 사이에 1,500배 가까이 커졌죠.
     source: "OpenAI 발표 (2018.6 · 2019.2 · 2020.5) · 세로축 로그 눈금"
     visual:
       type: vbars
@@ -275,83 +374,133 @@ scenes:
         - {label: "GPT-1", sub: "2018", value: 0.117, display: "1.17억", cue: "GPT-1이"}
         - {label: "GPT-2", sub: "2019", value: 1.5, display: "15억", cue: "GPT-2가"}
         - {label: "GPT-3", sub: "2020", value: 175, display: "1,750억", highlight: true, cue: "GPT-3는"}
-      note: "파라미터 수 · 2년 사이 약 1,500배"
+      note: "2년 사이 약 1,500배"
       note_cue: "2년"
 
-  - act: 2막 · 같은 무기, 다른 선택
-    headline: "가르친 적 없는 **능력**"
+  - act: 같은 무기, 다른 선택
     narration: >-
-      그렇게 키웠더니 예상 못 한 일이 생깁니다. 따로 가르친 적이 없는데도,
-      예시 몇 개만 보여 주면 번역도 하고, 요약도 하고, 간단한 코드까지 짜는 거예요.
-      오픈AI는 여기서 확신을 얻은 것 같습니다. / 크게 만들면 된다.
-    source: "Brown et al., Language Models are Few-Shot Learners (2020)"
+      이게 GPT-3 논문 첫 장이에요. 1750억 개 파라미터라고 적혀 있죠.
+      그렇게 키웠더니 예상 못 한 일이 생깁니다.
+    source: "Brown et al., Language Models are Few-Shot Learners (2020) 1쪽"
     visual:
-      type: icons
-      items:
-        - {icon: languages, label: 번역, cue: "번역도"}
-        - {icon: file-text, label: 요약, cue: "요약도"}
-        - {icon: code, label: 코드, cue: "코드까지"}
-      note: "예시 몇 개만 보여 주면 (few-shot)"
+      type: shot
+      image: "pdf:https://arxiv.org/pdf/2005.14165v4#1"
+      camera:
+        - {rect: [0.1, 0.04, 0.8, 0.3]}
+        - {text: "175 billion parameters", w: 0.8, cue: "1750억"}
+      marks:
+        - {type: hl, text: "we train GPT-3, an autoregressive language model with 175 billion parameters", cue: "1750억"}
 
-  - act: 2막 · 같은 무기, 다른 선택
-    headline: "구글에도 **챗봇이 있었다**"
+  - act: 같은 무기, 다른 선택
     narration: >-
-      그런데 구글에도 챗봇이 있었습니다. 2020년 1월엔 미나라는 대화형 AI를 논문으로 공개했고,
-      2021년 5월엔 람다를 발표했어요. 기술로만 보면 구글이 먼저였죠.
-      문제는, / 둘 다 누구나 써 볼 수 있게 풀리진 않았다는 겁니다.
-    source: "Google Research 블로그 (Meena, 2020.1.28) · Google I/O (LaMDA, 2021.5.18)"
+      따로 가르친 적이 없는데, 예시 몇 개만 보여 주면 알아서 하는 거예요.
+      여기 보시면 영어 단어를 프랑스어로 바꾼 예시 세 개를 주고, 치즈를 던지면 그다음을 채우는 식이죠.
+      번역뿐 아니라 세 자리 덧셈도 하고, 사람이 쓴 건지 헷갈리는 뉴스 기사까지 썼습니다.
+      오픈AI는 여기서 확신을 얻은 것 같아요. / 크게 만들면 된다.
+    source: "Brown et al. (2020) 7쪽 Figure 2.1"
+    visual:
+      type: shot
+      image: "pdf:https://arxiv.org/pdf/2005.14165v4#7"
+      camera:
+        - {rect: [0.15, 0.07, 0.7, 0.45]}
+        - {rect: [0.16, 0.37, 0.36, 0.16], cue: "여기"}
+        - {rect: [0.1, 0.06, 0.8, 0.47], cue: "번역뿐"}
+      marks:
+        - {type: box, rect: [0.213, 0.440, 0.168, 0.050], cue: "세"}
+        - {type: circle, rect: [0.216, 0.491, 0.054, 0.014], cue: "치즈를"}
+
+  - act: 같은 무기, 다른 선택
+    narration: >-
+      그런데 구글에도 챗봇이 있었습니다. 2020년 1월 구글 리서치 블로그에 올라온 글인데요, 미나라는 대화형 AI예요.
+      파라미터 26억 개짜리고, 아래엔 사람이랑 나눈 대화도 붙어 있습니다.
+    source: "Google Research 블로그 (2020.1.28)"
+    visual:
+      type: shot
+      image: "web:https://ai.googleblog.com/2020/01/towards-conversational-agent-that-can.html"
+      clip: {from: "Towards a Conversational Agent", to: "A chat between Meena (left) and a person (right).", pad: 40}
+      camera:
+        - {text: "Towards a Conversational Agent", w: 1.0}
+        - {text: "we present Meena", w: 1.0, cue: "26억"}
+        - {text: "A chat between Meena (left) and a person (right).", w: 1.1, cue: "아래엔"}
+      marks:
+        - {type: box, text: "January 28, 2020", cue: "1월"}
+        - {type: hl, text: "Meena, a 2.6 billion parameter end-to-end trained neural conversational model", cue: "26억"}
+
+  - act: 같은 무기, 다른 선택
+    narration: >-
+      이듬해 5월엔 람다를 발표합니다. 이것도 구글 블로그 글인데, 이 문장을 보세요.
+      람다는 트랜스포머 위에 만들었다, 구글 리서치가 2017년에 발명해서 공개한 구조다.
+      / 구글도 그게 자기 무기라는 걸 알고 있었던 거죠.
+    source: "Google 블로그 (2021.5.18)"
+    visual:
+      type: shot
+      image: "web:https://blog.google/technology/ai/lamda/"
+      clip: {from: "LaMDA: our breakthrough conversation technology", to: "invented and open-sourced in 2017", pad: 40}
+      camera:
+        - {text: "LaMDA: our breakthrough conversation technology", w: 1.0}
+        - {text: "invented and open-sourced in 2017", w: 1.0, cue: "문장을"}
+      marks:
+        - {type: box, text: "May 18, 2021", cue: "5월엔"}
+        - {type: hl, text: "built on Transformer, a neural network architecture that Google Research invented and open-sourced in 2017", cue: "람다는"}
+
+  - act: 같은 무기, 다른 선택
+    narration: >-
+      기술로만 보면 구글이 먼저였어요. 문제는, / 미나도 람다도 누구나 써 볼 수 있게 풀리진 않았다는 겁니다.
+    source: "람다는 2022.8 AI Test Kitchen에서 대기자 대상 일부 데모만 공개"
     visual:
       type: timeline
       items:
         - {date: "2017.6", label: 트랜스포머, sub: 논문, tone: google}
         - {date: "2019.10", label: BERT, sub: 검색에 적용, tone: google}
-        - {date: "2020.1", label: 미나, sub: 논문만 공개, tone: lock, cue: "미나라는"}
-        - {date: "2021.5", label: 람다, sub: 발표만, tone: lock, cue: "람다를"}
+        - {date: "2020.1", label: 미나, sub: 논문만 공개, tone: lock}
+        - {date: "2021.5", label: 람다, sub: 발표만, tone: lock}
         - {date: "2022.11", label: ChatGPT, sub: 누구나 사용, tone: rival, cue: "누구나"}
 
-  - act: 2막 · 같은 무기, 다른 선택
-    headline: "공개하자고 했던 사람"
+  - act: 같은 무기, 다른 선택
     narration: >-
-      월스트리트저널 보도를 보면, 미나 개발에는 트랜스포머 저자 노암 셰이저도 함께하고 있었습니다.
+      월스트리트저널 보도를 보면, 미나 개발엔 트랜스포머 저자 노암 셰이저도 있었습니다.
       셰이저와 동료 다니엘 드 프레이타스는 미나를 공개하자고 했지만,
       경영진은 안전성과 공정성 기준에 못 미친다며 받아들이지 않았다고 해요.
       결국 두 사람은 2021년 구글을 나와 Character.AI를 차립니다.
-    source: "The Wall Street Journal (2023.3.7)"
+    source: "The Wall Street Journal (2023.3.7) · 유료 기사라 제목만 옮겨 적음"
     visual:
-      type: path
-      name: Noam Shazeer
-      role: "트랜스포머 공동 저자"
-      steps:
-        - {label: 구글, sub: "미나 공개 제안 → 거절", icon: lock, cue: "경영진은"}
-        - {label: Character.AI, sub: "2021 · 창업", icon: rocket, tone: rival, cue: "결국"}
+      type: clip
+      outlet: The Wall Street Journal
+      date: "2023.3.7"
+      head: "How Google Became Cautious of AI and Gave Microsoft an Opening"
+      ko: "구글은 어떻게 AI 앞에서 신중해졌고, 마이크로소프트에 틈을 내줬나"
+      marks:
+        - {text: "Cautious of AI", type: underline, cue: "경영진은"}
 
-  - act: 2막 · 같은 무기, 다른 선택
-    headline: "'AI에 **지각**이 있다'는 소동"
+  - act: 같은 무기, 다른 선택
     narration: >-
-      2022년 6월엔 이런 일도 있었어요. 람다를 테스트하던 구글 엔지니어가, 이 AI에게 지각이 있다고 주장한 겁니다.
-      구글은 근거가 없다고 했고, 그 엔지니어는 결국 해고됐죠.
-      이런 소동까지 겪은 구글 입장에선, 대화형 AI가 잘해 봐야 본전인 물건으로 보였을지도 모릅니다.
+      2022년 6월엔 이런 기사도 나왔어요. 람다를 테스트하던 구글 엔지니어가, 이 AI에게 지각이 있다고 주장한 거죠.
+      구글은 근거가 없다고 했고, 그 엔지니어는 결국 해고됐습니다.
+      이런 일까지 겪은 구글 입장에선, 대화형 AI가 잘해 봐야 본전인 물건으로 보였을지도 모릅니다.
     pause_after: 0.9
     source: "The Washington Post (2022.6.11) · 해고 2022.7.22"
     visual:
-      type: news
-      kicker: "2022년 6월 · 보도 내용 요약"
-      head: "구글 엔지니어\n\"대화 AI 람다에 지각 있다\" 주장"
-      body: "구글: \"증거가 주장을 뒷받침하지 않는다\" → 7월 해고"
-      cue: "구글은"
+      type: clip
+      outlet: The Washington Post
+      date: "2022.6.11"
+      head: "The Google engineer who thinks the company's AI has come to life"
+      ko: "회사 AI가 살아났다고 믿는 구글 엔지니어"
+      tilt: 0.7
+      marks:
+        - {text: "has come to life", type: underline, cue: "지각이"}
 
-  # ── 3막 ─────────────────────────────────────────────────
-  - act: 3막 · 잃을 게 너무 많은 회사
+  # ── 2022 ────────────────────────────────────────────────
+  - act: 잃을 게 너무 많은 회사
     music: pulse
     narration: ""
     pause_after: 0.2
-    visual: {type: chapter, num: "3막", title: "잃을 게 너무 많은 회사", sub: "혁신기업의 딜레마", hold: 2.8}
+    visual: {type: chapter, num: "2022", title: "잃을 게 너무 많은 회사", hold: 2.6}
 
-  - act: 3막 · 잃을 게 너무 많은 회사
-    headline: "구글은 **어디서 돈을 버나**"
+  - act: 잃을 게 너무 많은 회사
+    headline: "2022년 알파벳 매출"
     narration: >-
-      구글은 왜 이렇게까지 조심했을까요. 돈의 흐름을 보면 좀 보입니다.
-      2022년 구글 모회사 알파벳의 매출이 2,828억 달러였는데요. 그중 1,625억 달러, / 57%가 검색 광고에서 나왔습니다.
+      구글은 왜 이렇게까지 조심했을까요. 돈을 보면 좀 보입니다.
+      2022년 구글 모회사 알파벳의 매출이 2,828억 달러였는데, 그중 1,625억 달러, / 57%가 검색 광고에서 나왔어요.
     source: "Alphabet 2022 연간보고서(10-K) · '구글 검색 및 기타' 매출"
     visual:
       type: donut
@@ -362,46 +511,51 @@ scenes:
       display: "1,625억 달러"
       cue: "그중"
 
-  - act: 3막 · 잃을 게 너무 많은 회사
-    headline: "챗봇은 **클릭을 없앤다**"
+  - act: 잃을 게 너무 많은 회사
     narration: >-
-      검색 광고는 사람들이 결과 화면에서 링크를 눌러야 돈이 됩니다. 그런데 챗봇은 답을 바로 줘 버리죠.
-      누를 이유가 사라집니다. 비용 문제도 있었어요.
-      알파벳 회장 존 헤네시는 2023년 2월 로이터 인터뷰에서, AI와 대화 한 번이 일반 검색보다 열 배쯤 비쌀 거라고 했습니다.
-    source: "존 헤네시, Reuters 인터뷰 (2023.2.22)"
+      검색 광고는 사람들이 링크를 눌러야 돈이 됩니다. 그런데 챗봇은 답을 바로 줘 버리죠. 누를 이유가 없어요.
+      비용도 문제였습니다. 알파벳 회장 존 헤네시는 로이터 인터뷰에서,
+      AI랑 대화 한 번 하는 게 일반 검색보다 열 배쯤 비쌀 거라고 했어요.
+    source: "Reuters (2023.2.22) · 존 헤네시 인터뷰"
     visual:
-      type: versus
-      left: {title: 검색, icon: search, lines: ["링크 10개", "클릭 → 광고 수익"], value: "1×", tone: google}
-      right: {title: AI 챗봇, icon: bot, lines: ["답 1개", "클릭 없음"], value: "~10×", tone: bad, cue: "챗봇은"}
-      value_label: "한 번 답하는 비용 (헤네시 추정)"
-      value_cue: "비용"
+      type: clip
+      outlet: Reuters
+      date: "2023.2.22"
+      head: "For tech giants, AI like Bing and Bard poses billion-dollar search problem"
+      ko: "빙과 바드 같은 AI, 빅테크에 수십억 달러짜리 검색 문제"
+      marks:
+        - {text: "billion-dollar search problem", type: underline, cue: "비용도"}
 
-  - act: 3막 · 잃을 게 너무 많은 회사
-    headline: "**혁신기업의 딜레마**"
+  - act: 잃을 게 너무 많은 회사
     narration: >-
-      경영학에선 이런 상황을 혁신기업의 딜레마라고 부릅니다. 지금 돈을 벌어 주는 사업이 클수록,
-      그 사업을 갉아먹을 새 기술을 밀어붙이기 어렵다는 거죠.
+      경영학에선 이걸 혁신기업의 딜레마라고 부릅니다. 지금 돈을 벌어 주는 사업이 클수록,
+      그걸 갉아먹을 새 기술은 밀어붙이기 어렵다는 거죠.
       오픈AI는 잃을 게 별로 없었고, 구글은 잃을 게 너무 많았습니다.
-      같은 기술을 쥐고도 선택이 갈린 이유, / 저는 이게 제일 컸다고 봅니다.
+      같은 기술을 쥐고도 선택이 갈린 이유, / 저는 이게 제일 컸다고 봐요.
     pause_after: 0.9
     source: "클레이튼 크리스텐슨, The Innovator's Dilemma (1997)"
     visual:
-      type: scale
-      left: {title: 오픈AI, sub: "잃을 것", value: "거의 없음", tone: rival}
-      right: {title: 구글, sub: "잃을 것", value: "1,625억 달러", tone: google}
-      cue: "잃을"
+      type: clip
+      outlet: "Clayton M. Christensen"
+      date: "1997"
+      head: "The Innovator's Dilemma"
+      ko: "혁신기업의 딜레마"
+      tag: 책 제목
+      tilt: -0.5
+      marks:
+        - {text: "Dilemma", type: underline, cue: "잃을"}
 
-  # ── 4막 ─────────────────────────────────────────────────
-  - act: 4막 · 코드 레드
+  # ── 코드 레드 ───────────────────────────────────────────
+  - act: 코드 레드
     music: tension
     narration: ""
     pause_after: 0.2
-    visual: {type: chapter, num: "4막", title: "코드 레드", sub: "2022.11 – 2023.2", hold: 2.8}
+    visual: {type: chapter, num: "2022.12", title: "코드 레드", hold: 2.6}
 
-  - act: 4막 · 코드 레드
-    headline: "1억 명까지 **걸린 시간**"
+  - act: 코드 레드
+    headline: "사용자 1억 명까지 걸린 시간"
     narration: >-
-      다시 2022년 11월로 돌아가 보죠. 처음에 말씀드린 그 두 달, 다른 서비스랑 나란히 놓으면 이 정도입니다.
+      다시 2022년 11월로 돌아가 볼게요. 처음에 말한 그 두 달, 다른 서비스랑 나란히 놓으면 이 정도입니다.
       인스타그램은 1억 명까지 2년 반쯤, 틱톡은 9개월쯤 걸렸어요.
     source: "Reuters 2023.2.1 (UBS · Sensor Tower 추정)"
     visual:
@@ -412,95 +566,150 @@ scenes:
         - {label: 틱톡, value: 9, display: "9", cue: "틱톡은"}
         - {label: ChatGPT, value: 2, display: "2", highlight: true, cue: "그 두"}
 
-  - act: 4막 · 코드 레드
-    headline: "구글 안에 울린 **코드 레드**"
+  - act: 코드 레드
     narration: >-
-      뉴욕타임스 보도에 따르면, 구글 안에선 코드 레드, 그러니까 비상경보가 울렸습니다.
-      경영 일선에서 물러나 있던 창업자 래리 페이지와 세르게이 브린까지 다시 불려 와서, 임원들과 회의를 했다고 하고요.
-    source: "The New York Times (2022.12.21 · 2023.1.20)"
+      그해 12월 뉴욕타임스 기사입니다. 구글 안에서 코드 레드, / 그러니까 비상경보가 울렸다는 거예요.
+    source: "The New York Times (2022.12.21) · 제목만 옮겨 적음"
     visual:
-      type: alert
-      text: "CODE RED"
-      sub: "2022년 12월 · 구글 내부"
-      chips: [래리 페이지, 세르게이 브린]
-      chips_label: "창업자까지 소환"
-      chips_cue: "창업자"
+      type: clip
+      outlet: The New York Times
+      date: "2022.12.21"
+      head: "A New Chat Bot Is a 'Code Red' for Google's Search Business"
+      ko: "새 챗봇, 구글 검색 사업에 '코드 레드'"
+      marks:
+        - {text: "'Code Red'", type: box, cue: "코드"}
 
-  - act: 4막 · 코드 레드
-    headline: "서둘러 꺼낸 **바드**"
+  - act: 코드 레드
+    narration: >-
+      한 달 뒤엔 이런 기사도 나옵니다. 경영 일선에서 물러나 있던 창업자 래리 페이지와 세르게이 브린까지 다시 불려 와서,
+      임원들과 회의를 했다는 거죠.
+    source: "The New York Times (2023.1.20) · 제목만 옮겨 적음"
+    visual:
+      type: clip
+      outlet: The New York Times
+      date: "2023.1.20"
+      head: "Google Calls In Help From Larry Page and Sergey Brin for A.I. Fight"
+      ko: "구글, AI 싸움에 래리 페이지와 세르게이 브린을 불러들이다"
+      tilt: 0.6
+      marks:
+        - {text: "Larry Page and Sergey Brin", type: underline, cue: "래리"}
+
+  - act: 코드 레드
+    narration: >-
+      그리고 2023년 2월 6일, 순다르 피차이가 블로그에 글을 올립니다. 바드라는 챗봇을 내놓겠다는 발표였죠.
+    source: "Google 블로그, 순다르 피차이 (2023.2.6)"
+    visual:
+      type: shot
+      image: "web:https://blog.google/technology/ai/bard-google-ai-search-updates/"
+      clip: {from: "An important next step", to: "Bard seeks to combine"}
+      camera:
+        - {rect: [0, 0, 1, 1]}
+        - {text: "Bard seeks to combine", w: 1.0, cue: "바드라는"}
+      marks:
+        - {type: box, text: "Bard seeks to combine", cue: "챗봇을"}
+
+  - act: 코드 레드
+    narration: >-
+      그런데 같이 공개한 홍보 영상에서, 바드가 틀린 답을 내놔요.
+      제임스 웹 우주망원경이 태양계 밖 행성 사진을 처음 찍었다고 한 겁니다.
+    pause_after: 1.0
+    source: "Reuters (2023.2.8) · 홍보 영상 속 바드 답변 원문"
+    visual:
+      type: clip
+      outlet: "바드 홍보 영상 속 답변"
+      date: "2023.2"
+      head: "JWST took the very first pictures of a planet outside of our own solar system."
+      ko: "제임스 웹 망원경이 태양계 밖 행성 사진을 처음으로 찍었다"
+      tag: 화면 속 문장
+      marks:
+        - {text: "the very first pictures", type: box, cue: "처음"}
+
+  - act: 코드 레드
     music: none
-    music_cue: "사실,"
     narration: >-
-      그리고 2023년 2월, 구글은 서둘러 바드라는 챗봇을 발표합니다. 그런데 홍보용 영상 속 바드가 틀린 답을 내놔요.
-      제임스 웹 우주망원경이 태양계 밖 행성 사진을 처음 찍었다고 한 거죠.
-      // 사실, 태양계 밖 행성은 그보다 한참 전인 2004년에 다른 망원경이 이미 찍었습니다.
-    source: "Reuters 2023.2.8 · 화면은 홍보 영상 내용을 한국어로 재연 · 2004년 촬영: ESO VLT"
+      사실 태양계 밖 행성은, 그보다 한참 전인 2004년에 이미 찍혔어요. 이게 그 사진입니다.
+      유럽남방천문대 망원경으로 찍은 건데, 왼쪽 아래 붉은 점이 그 행성이에요.
+    source: "ESO / VLT (2004) · 2M1207b · 이미지 CC BY 4.0 ESO"
     visual:
-      type: chat
-      title: "바드 홍보 영상 (재연)"
-      messages:
-        - {role: user, text: "제임스 웹 우주망원경의 새 발견, 9살 아이한테 뭐라고 말해 줄까?"}
-        - {role: ai, text: "2023년에 '녹색 완두콩'이라는 은하들을 발견했어요.", cue: "홍보용"}
-        - {role: ai, text: "태양계 밖 행성의 사진을 처음으로 찍었어요.", mark: wrong, cue: "제임스", mark_cue: "사실,"}
-      stamp: "오답 · 첫 촬영은 2004년"
-      stamp_cue: "2004년에"
+      type: shot
+      paper: false
+      image: "img:https://cdn.eso.org/images/large/eso0428a.jpg"
+      camera:
+        - {rect: [0.0, 0.0, 1.0, 1.0]}
+        - {rect: [0.0, 0.3, 0.78, 0.62], cue: "왼쪽"}
+      marks:
+        - {type: circle, rect: [0.135, 0.64, 0.13, 0.12], cue: "붉은"}
 
-  - act: 4막 · 코드 레드
-    headline: "하루 만에 **1,000억 달러**"
+  - act: 코드 레드
     narration: >-
       로이터가 이 오답을 보도한 날, 알파벳 주가는 7% 넘게 떨어졌습니다. 시가총액으로 약 1,000억 달러.
-      / 우리 돈으로 100조 원이 훌쩍 넘는 돈이, 하루 만에 사라졌어요.
+      / 우리 돈 100조 원이 훌쩍 넘는 돈이, 하루 만에 사라졌죠.
     pause_after: 1.0
-    source: "Reuters 2023.2.8 · 종가 기준 -7.68% · 그래프 모양은 연출"
+    source: "Reuters (2023.2.8) · 종가 기준 -7.68%"
     visual:
-      type: drop
-      label: "알파벳 주가 · 2023.2.8"
-      pct: "-7.7%"
-      value: "-1,000억 달러"
-      cue: "시가총액으로"
+      type: big
+      value: "-7.7%"
+      color: "#ff5a4e"
+      sub: "알파벳 주가, 2023년 2월 8일 · 시가총액 약 1,000억 달러"
+      cue: "7%"
+      sub_cue: "시가총액으로"
 
-  # ── 5막 ─────────────────────────────────────────────────
-  - act: 5막 · 반격
+  # ── 반격 ────────────────────────────────────────────────
+  - act: 반격
     music: resolve
     narration: ""
     pause_after: 0.2
-    visual: {type: chapter, num: "5막", title: "반격", sub: "2023 – 2026", hold: 2.8}
+    visual: {type: chapter, num: "2023–2026", title: "반격", hold: 2.6}
 
-  - act: 5막 · 반격
-    headline: "두 연구소를 **하나로**"
+  - act: 반격
     narration: >-
-      구글의 반격은 여기서부터입니다. 2023년 4월, 사내 연구 조직이던 구글 브레인과,
-      2014년에 사들인 딥마인드를 하나로 합쳐요. 이름은 구글 딥마인드. 그리고 그해 12월, 제미나이를 내놓습니다.
-    source: "Google DeepMind 발표 (2023.4.20) · Gemini 발표 (2023.12.6)"
+      구글의 반격은 여기서부터예요. 2023년 4월, 피차이가 다시 글을 올립니다.
+      사내 연구 조직이던 구글 브레인과, 2014년에 사들인 딥마인드를 하나로 합친다. 이름은 구글 딥마인드.
+      두 팀이 해낸 걸 늘어놓은 목록에, / 트랜스포머도 들어 있네요.
+    source: "Google 블로그, 순다르 피차이 (2023.4.20)"
     visual:
-      type: merge
-      a: {title: Google Brain, sub: "트랜스포머의 고향"}
-      b: {title: DeepMind, sub: "2014년 인수"}
-      result: {title: Google DeepMind, sub: "2023.4"}
-      product: {title: Gemini, sub: "2023.12"}
-      cue: "하나로"
-      product_cue: "제미나이를"
+      type: shot
+      image: "web:https://blog.google/technology/ai/april-ai-update/"
+      clip: {from: "Google DeepMind: Bringing together two world-class AI teams", to: "deploying large scale ML models", pad: 40}
+      camera:
+        - {text: "Google DeepMind: Bringing together two world-class AI teams", w: 1.0}
+        - {text: "the Brain team from Google Research, and DeepMind", w: 1.0, cue: "구글 브레인과,"}
+        - {text: "AlphaGo, Transformers, word2vec", w: 0.92, cue: "목록에,"}
+      marks:
+        - {type: hl, text: "the Brain team from Google Research, and DeepMind", cue: "하나로"}
+        - {type: circle, text: "Transformers", cue: "트랜스포머도"}
 
-  - act: 5막 · 반격
-    headline: "**27억 달러**의 귀환"
+  - act: 반격
+    narration: >-
+      그리고 그해 12월, 제미나이를 내놓습니다. 피차이와 딥마인드의 데미스 하사비스가 같이 이름을 올린 발표 글이에요.
+    source: "Google 블로그 (2023.12.6)"
+    visual:
+      type: shot
+      image: "web:https://blog.google/technology/ai/google-gemini-ai/"
+      clip: {from: "Introducing Gemini: our largest and most capable AI model", to: "CEO and Co-Founder, Google DeepMind", pad: 50}
+      camera:
+        - {rect: [0, 0, 1, 1]}
+      marks:
+        - {type: box, text: "Introducing Gemini: our largest and most capable AI model", cue: "제미나이를"}
+        - {type: underline, text: "Demis Hassabis", cue: "하사비스가"}
+
+  - act: 반격
     narration: >-
       2024년 8월엔 이런 일도 있었어요. 구글이 Character.AI와 기술 라이선스 계약을 맺으면서, 노암 셰이저를 다시 데려온 겁니다.
       월스트리트저널은 이 거래에 약 27억 달러가 들었다고 보도했죠.
       돌아온 셰이저는 제미나이 개발을 함께 이끌게 됩니다. / 적어도, 그때는요.
     source: "계약 발표 2024.8.2 · 금액: The Wall Street Journal (2024.9.25)"
     visual:
-      type: path
-      name: Noam Shazeer
-      role: "트랜스포머 공동 저자"
-      steps:
-        - {label: 구글, sub: "~2021", icon: lock}
-        - {label: Character.AI, sub: "2021~2024", icon: rocket, tone: rival}
-        - {label: 구글 딥마인드, sub: "2024 · 제미나이 공동 리드", icon: refresh-cw, tone: hot, cue: "노암"}
-      badge: "약 27억 달러"
-      badge_cue: "27억"
+      type: clip
+      outlet: The Wall Street Journal
+      date: "2024.9.25"
+      head: "Google Paid $2.7 Billion to Bring Back an AI Genius Who Quit in Frustration"
+      ko: "구글, 실망해 떠났던 AI 천재를 다시 데려오려 27억 달러를 썼다"
+      marks:
+        - {text: "$2.7 Billion", type: box, cue: "27억"}
 
-  - act: 5막 · 반격
-    headline: "2026년, **다시 같은 링 위에**"
+  - act: 반격
+    headline: "2026년, 다시 같은 링 위에"
     narration: >-
       그리고 2026년. 구글은 8월에 제미나이 앱의 월간 사용자가 10억 명을 넘었다고 밝혔고,
       오픈AI는 9월에 ChatGPT 주간 사용자가 12억 명이라고 했습니다.
@@ -515,15 +724,12 @@ scenes:
       value_label: "각 사 발표 · 세는 기준이 달라 직접 비교 불가"
       value_cue: "세는"
 
-  # ── 에필로그 ────────────────────────────────────────────
-  - act: 에필로그
-    headline: "그 여덟 명은 **지금 어디에**"
+  # ── 그 여덟 명 ──────────────────────────────────────────
+  - act: 그 여덟 명
+    headline: "논문 저자 8명, 구글을 떠난 뒤"
     narration: >-
       마지막으로, 그 논문을 쓴 여덟 명은 지금 어디 있을까요. 여덟 명 모두 결국 구글을 떠났습니다.
       회사를 차린 사람도 있고, 오픈AI나 앤트로픽으로 간 사람도 있어요.
-      27억 달러를 들여 다시 데려온 노암 셰이저도, 2026년 6월에 오픈AI로 옮겼습니다.
-      // 지금 구글에 남아 있는 저자는, 한 명도 없습니다.
-    pause_after: 1.1
     source: "Wikipedia · Wired (2024) · Fortune (2025.2.13) · 9to5Google (2026.6.17) · 2026년 12월 기준"
     visual:
       type: people
@@ -536,12 +742,26 @@ scenes:
         - {name: Aidan N. Gomez, to: "Cohere"}
         - {name: Łukasz Kaiser, to: "OpenAI"}
         - {name: Illia Polosukhin, to: "NEAR Protocol"}
-      note: "구글을 떠난 뒤 세우거나 옮긴 곳"
-      cue: "27억"
+      cue: "오픈AI나"
 
-  - act: 에필로그
+  - act: 그 여덟 명
     narration: >-
-      정리하면 이렇습니다. 무기는 구글이 먼저 만들었고, 먼저 쏜 건 오픈AI였어요.
+      27억 달러를 들여 다시 데려온 노암 셰이저도, 2026년 6월에 오픈AI로 옮겼고요.
+      // 이 첫 장에 이름을 올린 여덟 명 중에, 지금 구글에 남은 사람은 / 한 명도 없습니다.
+    pause_after: 1.1
+    source: "arXiv:1706.03762 1쪽 · 9to5Google (2026.6.17)"
+    visual:
+      type: shot
+      image: "arxiv:1706.03762#1"
+      camera:
+        - {text: "Noam Shazeer", w: 0.45}
+        - {rect: [0.12, 0.13, 0.76, 0.2], cue: "첫"}
+      marks:
+        - {type: circle, text: "Noam Shazeer", cue: "셰이저도,"}
+
+  - act: 그 여덟 명
+    narration: >-
+      정리하면 이래요. 무기는 구글이 먼저 만들었고, 먼저 쏜 건 오픈AI였습니다.
       그런데 만약 2020년에 구글이 미나를 그냥 공개했다면, / 지금 판도는 어떻게 달라졌을까요?
       여러분 생각도 댓글로 들려주세요.
     pause_after: 0.7
@@ -551,7 +771,7 @@ scenes:
       title: "구글이 만든 무기,\n**오픈AI**가 먼저 쐈다"
       sub: "2020년에 미나를 공개했다면?"
 
-  - act: 에필로그
+  - act: 그 여덟 명
     narration: >-
       다음 화에서는 딥마인드와 오픈AI, 같은 꿈에서 출발해 전혀 다른 길로 간 두 회사 이야기를 해 보겠습니다.
     visual:
@@ -562,7 +782,7 @@ scenes:
       next_cue: "딥마인드와"
       button: "구독"
 
-# ── 사실 확인 메모 (2026-12-13, 원문·1차 출처 대조) ─────────────
+# ── 사실 확인 메모 (2026-12-15, 원문·1차 출처 대조) ─────────────
 factcheck:
   - "논문 v1 2017.6.12, NIPS 2017. 8명 모두 ∗Equal contribution, 'Listing order is random': PDF 각주 원문 확인"
   - "제목: 라이언 존스가 제안, '영국 사람이라 5초': Wired 2024.3 원문 확인"
@@ -588,3 +808,11 @@ factcheck:
   - "제미나이 앱 MAU 10억 돌파 2026.8.11(피차이), ChatGPT 주간 12억 2026.9.29 DevDay: 각 사 자체 발표, 기준 다름"
   - "파마르 앤트로픽 합류: Fortune 2025.2.13 등 2차 보도(회사 공식 발표 없음)"
   - "바스와니: 엔비디아 합류설(2026.6)은 공식 확인 안 돼 미표기"
+  - "GPT-1 논문(OpenAI 2018) 1쪽 제목 '…by Generative Pre-Training', 2쪽 'For our model architecture, we use the Transformer [62]', 11쪽 [62] Vaswani, Shazeer, Parmar, Uszkoreit…: PDF 원문"
+  - "트랜스포머 블로그 2017.8.31 야콥 우스코라이트 작성, 'English to German and English to French translation benchmarks', 'Reading one word at a time', '…TPUs and GPUs': 원문"
+  - "GPT-3 능력: few-shot 번역(Figure 2.1), 세 자리 덧셈, 사람이 구분하기 어려운 뉴스 기사(초록): 논문 원문. '코드 작성'은 논문에 없어 뺌"
+  - "미나 2.6B 파라미터: 구글 리서치 블로그 원문 / 람다 블로그 'built on Transformer, a neural network architecture that Google Research invented and open-sourced in 2017': 원문"
+  - "구글 딥마인드 블로그(2023.4.20) 업적 목록에 'Transformers' 포함, 제미나이 발표 글(2023.12.6) 피차이·하사비스 공동 서명: 원문"
+  - "바드 홍보 영상 문구 'JWST took the very first pictures of a planet outside of our own solar system': Reuters 2023.2.8 인용. 바드 발표 블로그 2023.2.6 피차이"
+  - "2M1207b: ESO VLT(NACO) 2004 촬영, 사진의 붉은 점이 행성: ESO eso0428 원문"
+  - "기사 카드(WSJ·WaPo·NYT·Reuters)는 원문 사이트를 여기서 캡처할 수 없어 제목·날짜만 옮겨 적고 번역을 붙임(화면에 표기)"

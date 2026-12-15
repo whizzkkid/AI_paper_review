@@ -306,6 +306,56 @@ html, body { margin: 0; word-break: keep-all; width: 1920px; height: 1080px; ove
 #thumb .tl1 { top: 280px; } #thumb .tl2 { top: 470px; }
 #thumb .tag { position: absolute; left: 96px; bottom: 120px; padding: 16px 34px; border-radius: 20px; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.3);
   font-weight: 800; font-size: 50px; }
+
+/* ── editor look: flat, no template glow (overrides the styles above) ── */
+#bg { background: #0f1011 !important; }
+#blobs, #grid { display: none !important; }
+#vignette { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 72%, rgba(0,0,0,.22) 100%); }
+#fade { height: 230px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.5)); }
+.card { border-radius: 10px !important; background: #1a1b1d !important; border: 1px solid #33363b !important; box-shadow: none !important; }
+.ico, .pcard .avatar, .bigT, .t-line { display: none !important; }
+.fill, .bar { background: #7c8591 !important; box-shadow: none !important; filter: none !important; border-radius: 4px !important; }
+.fill.hl, .bar.hl { background: #ffd400 !important; }
+.cnt.hl .cv, .t-title, .headline { text-shadow: none !important; }
+.pcard.hl { border-color: #ffd400 !important; box-shadow: none !important; }
+.next { box-shadow: none !important; border-color: #33363b !important; }
+.t-kicker span, .next .k { background: none !important; padding: 0 !important; color: #ff5a5a; letter-spacing: 1px; }
+#chrome .series { left: auto; right: 46px; top: 30px; font-size: 22px; opacity: .42; font-weight: 700; }
+#chrome .series i { display: none; }
+#captions { top: 902px; }
+.cap { font-weight: 800; font-size: 50px; color: #fff; letter-spacing: -.6px; -webkit-text-stroke: 10px #000; paint-order: stroke fill;
+  text-shadow: 0 2px 10px rgba(0,0,0,.55); }
+.cap .num { color: #ffe14a; }
+#source { font-size: 19px; color: rgba(255,255,255,.5); bottom: 16px; }
+/* shot: real page / photo, full frame */
+.shot-bg { position: absolute; inset: -80px; width: calc(100% + 160px); height: calc(100% + 160px); object-fit: cover; filter: blur(40px) brightness(.32) saturate(.7); }
+.shot-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.shot-inner.paper { box-shadow: 0 18px 70px rgba(0,0,0,.55); background: #fff; }
+.shot-inner > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.shot-hl { position: absolute; background: rgba(255,222,40,.55); mix-blend-mode: multiply; transform-origin: left center; border-radius: 3px 9px 5px 11px; }
+.shot-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.shot-cap { position: absolute; left: 36px; top: 28px; padding: 8px 16px; border-radius: 6px; background: rgba(0,0,0,.62); font-weight: 600; font-size: 22px; color: #e8e8e8; }
+.shot-note { position: absolute; padding: 14px 24px; background: #ffe14a; color: #111; font-weight: 800; font-size: 42px; line-height: 1.25; border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: nowrap; }
+.shot-note small { display: block; font-size: 26px; font-weight: 700; opacity: .7; }
+/* clip: a headline card for an article we quote */
+.clip { position: absolute; left: 50%; top: 50%; width: 1360px; padding: 54px 70px 60px; background: #f3f0e8; color: #141414; border-radius: 4px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+.clip .meta { font: 700 26px P, sans-serif; color: #6d6a63; letter-spacing: .5px; }
+.clip .hd { margin-top: 22px; font-family: "Liberation Serif", "DejaVu Serif", serif; font-weight: 700; font-size: 66px; line-height: 1.16; letter-spacing: -.5px; }
+.clip .ko { margin-top: 26px; font: 700 34px P, sans-serif; color: #4a4741; line-height: 1.4; }
+.clip .tag { position: absolute; right: 40px; top: 36px; font: 700 22px P, sans-serif; color: #9a958b; }
+#thumb .tshade { position: absolute; left: 0; right: 0; bottom: 0; height: 72%;
+  background: linear-gradient(0deg, rgba(8,8,9,.97) 0%, rgba(8,8,9,.94) 58%, rgba(8,8,9,0) 100%); }
+#thumb .tbox { position: absolute; left: 84px; bottom: 76px; }
+#thumb .tk2 { display: inline-block; padding: 10px 22px; background: #e8302a; color: #fff; font-weight: 900; font-size: 46px; border-radius: 6px; margin-bottom: 26px; }
+#thumb .tl { font-weight: 900; font-size: 128px; line-height: 1.08; letter-spacing: -3px; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+#thumb .tl .hl, #thumb .tl b { color: #ffd400; }
+#thumb .tg { margin-top: 30px; font-weight: 800; font-size: 40px; color: #cfd2d6; }
+/* big: one number, said out loud */
+.big-v { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; font-size: 230px; letter-spacing: -6px; line-height: 1; }
+.big-s { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 52px; color: #d9dbde; }
 </style>
 <script src="icons.js"></script>
 </head>
@@ -954,6 +1004,126 @@ V.cta = (v, box) => {
   } };
 };
 
+
+/* ───────────── editor-style visuals: real sources, hand-drawn marks ───────────── */
+const rng = seed => { let x = (seed * 9301 + 49297) % 233280 || 1; return () => (x = (x * 9301 + 49297) % 233280) / 233280; };
+const pathD = pts => pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+function roughBox(x, y, w, h, seed, j) {
+  const r = rng(seed), J = () => (r() - .5) * j, pts = [];
+  const corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y], [x + w * .12, y]];
+  corners.forEach((c, i) => { if (i) { const p = corners[i - 1]; for (let k = 1; k <= 6; k++) { const f = k / 6;
+    pts.push([lerp(p[0], c[0], f) + J() * .5, lerp(p[1], c[1], f) + J() * .5]); } } else pts.push([c[0] + J(), c[1] + J()]); });
+  return pathD(pts);
+}
+function roughEllipse(cx, cy, rx, ry, seed, j) {
+  const r = rng(seed), pts = [], a0 = -2.2 + r() * .4, turns = 1.12;
+  for (let i = 0; i <= 64; i++) { const a = a0 + i / 64 * Math.PI * 2 * turns, k = 1 + (r() - .5) * j + i / 64 * .06;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); }
+  return pathD(pts);
+}
+function roughLine(x0, y0, x1, seed, j) {
+  const r = rng(seed), pts = [];
+  for (let i = 0; i <= 16; i++) pts.push([lerp(x0, x1, i / 16), y0 + Math.sin(i * .9 + r() * 2) * j * .3 + (r() - .5) * j * .4]);
+  return pathD(pts);
+}
+const unionRect = rs => { const x0 = Math.min(...rs.map(r => r[0])), y0 = Math.min(...rs.map(r => r[1]));
+  return [x0, y0, Math.max(...rs.map(r => r[0] + r[2])) - x0, Math.max(...rs.map(r => r[1] + r[3])) - y0]; };
+
+V.shot = (v, box) => {
+  const img = v.image || { src: '', w: 1600, h: 900 }, IW = img.w, IH = img.h;
+  const paper = v.paper ?? (/\.png$/.test(img.src) && IH > IW * 1.15);
+  const frames = (v.frames && v.frames.srcs) || null;
+  const el = $(`<div style="position:absolute;inset:0;overflow:hidden">
+    ${(v.bg ?? !frames) ? `<img class="shot-bg" src="${img.src}">` : ''}<div class="shot-inner${paper ? ' paper' : ''}" style="width:${IW}px;height:${IH}px">
+    ${frames ? frames.map((f, i) => `<img src="${f}" style="display:${i ? 'none' : 'block'}">`).join('') : `<img src="${img.src}">`}</div>
+    ${v.caption ? `<div class="shot-cap">${esc(v.caption)}</div>` : ''}</div>`);
+  const inner = el.querySelector('.shot-inner'), fimgs = frames ? [...inner.children] : null;
+  const svg = svgEl('svg', { class: 'shot-svg', width: IW, height: IH, viewBox: `0 0 ${IW} ${IH}` }); inner.appendChild(svg);
+  const marks = (v.marks || []).map((m, i) => {
+    const rs = (m.rects || (m.rect ? [m.rect] : [])).map(r => [r[0] * IW, r[1] * IH, r[2] * IW, r[3] * IH]); if (!rs.length) return null;
+    const type = m.type || 'hl', pad = (m.pad ?? 0.006) * IW, col = m.color || '#e8302a';
+    if (type === 'hl') { const ds = rs.map(r => { const d = $(`<div class="shot-hl" style="left:${r[0] - pad * .4}px;top:${r[1] - r[3] * .08}px;width:${r[2] + pad * .8}px;height:${r[3] * 1.16}px"></div>`); inner.insertBefore(d, svg); return d; });
+      return { m, type, ds }; }
+    const u = unionRect(rs); let d;
+    if (type === 'box') d = roughBox(u[0] - pad, u[1] - pad * .8, u[2] + pad * 2, u[3] + pad * 1.6, i + 3, pad * .5);
+    else if (type === 'circle') d = roughEllipse(u[0] + u[2] / 2, u[1] + u[3] / 2, u[2] / 2 + pad * 2.2, u[3] / 2 + pad * 1.8, i + 7, .06);
+    else if (type === 'underline') d = rs.map((r, k) => roughLine(r[0], r[1] + r[3] * .97, r[0] + r[2], i * 5 + k, r[3] * .22)).join(' ');
+    else if (type === 'arrow') { const f = m.from || [u[0] / IW - .12, u[1] / IH - .08], fx = f[0] * IW, fy = f[1] * IH;
+      const tx = u[0] + u[2] / 2 - Math.sign(u[0] + u[2] / 2 - fx) * Math.min(u[2] / 2, 40), ty = u[1] - pad;
+      const ang = Math.atan2(ty - fy, tx - fx), L = Math.min(IW, IH) * .025;
+      d = `M${fx} ${fy} Q${(fx + tx) / 2 + 30} ${(fy + ty) / 2 - 30} ${tx} ${ty} M${tx - L * Math.cos(ang - .5)} ${ty - L * Math.sin(ang - .5)} L${tx} ${ty} L${tx - L * Math.cos(ang + .5)} ${ty - L * Math.sin(ang + .5)}`; }
+    const path = svgEl('path', { d, fill: 'none', stroke: col, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); svg.appendChild(path);
+    return { m, type, path, len: 0 };
+  }).filter(Boolean);
+  const notes = (v.notes || []).map(n => { const d = $(`<div class="shot-note">${esc(n.text)}${n.sub ? `<small>${esc(n.sub)}</small>` : ''}</div>`); el.appendChild(d); return { n, d }; });
+  // keep the camera inside the screenshot: once the image is bigger than the frame, never show past its edge
+  const clampAx = (p, size, frame) => size >= frame ? Math.min(0, Math.max(frame - size, p)) : p;
+  const fit = c => {
+    let s, x, y;
+    if (c.center) { s = box.w / ((c.w || .7) * IW); x = box.w / 2 - c.center[0] * IW * s; y = box.h / 2 - c.center[1] * IH * s; }
+    else { const r = c.rect || [0, 0, 1, 1]; s = Math.min(box.w * .96 / (r[2] * IW), box.h * .96 / (r[3] * IH));
+      x = box.w / 2 - (r[0] + r[2] / 2) * IW * s; y = box.h / 2 - (r[1] + r[3] / 2) * IH * s; }
+    if (c.clamp !== false) { x = clampAx(x, IW * s, box.w); y = clampAx(y, IH * s, box.h); }
+    return { s, x, y };
+  };
+  const cams = (v.camera && v.camera.length ? v.camera : [{ rect: [0, 0, 1, 1] }]).map((c, i) => ({ t: at(c, 'at_s', c.t ?? (i ? i * 3 : 0)), f: fit(c), c }));
+  const drift = v.drift ?? .02, dir = (v.pan || [0, 0]);
+  return { el, init() { marks.forEach(o => { if (o.path) { o.len = o.path.getTotalLength(); o.path.style.strokeDasharray = `${o.len} ${o.len}`; } });
+                        notes.forEach(o => { const p = o.n.pos || 'bl', st = o.d.style;
+                          if (p.includes('b')) st.bottom = '170px'; else st.top = '120px';
+                          if (p.includes('r')) st.right = '90px'; else st.left = '90px'; }); },
+    update(lt, dur) {
+      let k = 0; cams.forEach((c, i) => { if (lt >= c.t) k = i; });
+      let cur = cams[k].f;
+      if (k > 0) { const a = cams[k - 1].f, p = eio(prog(lt, cams[k].t, cams[k].c.ease ?? 1.3));
+        cur = { s: lerp(a.s, cur.s, p), x: lerp(a.x, cur.x, p), y: lerp(a.y, cur.y, p) }; }
+      const g = 1 + drift * clamp(lt / Math.max(dur, 1)), cx = box.w / 2, cy = box.h / 2;
+      const s = cur.s * g, x = cx + (cur.x - cx) * g + dir[0] * lt * 6, y = cy + (cur.y - cy) * g + dir[1] * lt * 6;
+      inner.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+      if (fimgs) { const fi = Math.floor(lt * (v.frames.fps || 12)) % fimgs.length; fimgs.forEach((im, i) => im.style.display = i === fi ? 'block' : 'none'); }
+      const sw = 6.5 / s;
+      marks.forEach(o => { const t0 = at(o.m, 'at_s', dur * .45);
+        if (o.type === 'hl') o.ds.forEach((d, i) => { const q = eo(prog(lt, t0 + i * .35, .45)); d.style.transform = `scaleX(${q})`; d.style.opacity = q > 0 ? 1 : 0; });
+        else { const q = eio(prog(lt, t0, o.type === 'underline' ? .45 : .7)); o.path.style.strokeDashoffset = o.len * (1 - q);
+          o.path.style.opacity = q > 0 ? 1 : 0; o.path.setAttribute('stroke-width', sw * (o.type === 'underline' ? .9 : 1)); } });
+      notes.forEach(o => { const q = eo(prog(lt, at(o.n, 'at_s', dur * .3), .35)); o.d.style.opacity = q; o.d.style.transform = `translateY(${(1 - q) * 14}px)`; });
+    } };
+};
+
+V.clip = (v, box) => {
+  const el = $(`<div style="position:absolute;inset:0"><div class="clip"><div class="meta">${esc(v.outlet || '')}${v.date ? ' · ' + esc(v.date) : ''}</div>
+    <div class="hd"></div>${v.ko ? `<div class="ko">${esc(v.ko)}</div>` : ''}<div class="tag">${esc(v.tag || '기사 제목')}</div></div></div>`);
+  const card = el.firstElementChild, hd = card.querySelector('.hd');
+  // headline text with the marked phrases wrapped so we can draw on them
+  let html = esc(v.head || ''); const marks = (v.marks || []).map((m, i) => { const t = esc(m.text || '');
+    if (t && html.includes(t)) html = html.replace(t, `<span class="mk" data-i="${i}">${t}</span>`); return m; });
+  hd.innerHTML = html;
+  const hl = (v.head || '').length; hd.style.fontSize = (hl <= 26 ? 104 : hl <= 48 ? 78 : 66) + 'px';
+  const svg = svgEl('svg', { class: 'shot-svg', width: 1360, height: 900 }); card.appendChild(svg);
+  const paths = [];
+  return { el, init() {
+      const cr = card.getBoundingClientRect();
+      card.querySelectorAll('.mk').forEach(sp => { const m = marks[+sp.dataset.i]; const rs = [...sp.getClientRects()].map(q => [q.left - cr.left, q.top - cr.top, q.width, q.height]);
+        const d = (m.type || 'underline') === 'underline' ? rs.map((r, k) => roughLine(r[0], r[1] + r[3] * .98, r[0] + r[2], 11 + k, 10)).join(' ')
+          : (() => { const u = unionRect(rs); return roughBox(u[0] - 12, u[1] - 4, u[2] + 24, u[3] + 8, 5, 6); })();
+        const path = svgEl('path', { d, fill: 'none', stroke: '#e8302a', 'stroke-width': 6, 'stroke-linecap': 'round' }); svg.appendChild(path);
+        const len = path.getTotalLength(); path.style.strokeDasharray = `${len} ${len}`; paths.push({ m, path, len }); });
+    },
+    update(lt, dur) {
+      const q = eo(prog(lt, 0, .5)), z = 1 + .03 * clamp(lt / Math.max(dur, 1));
+      card.style.opacity = q; card.style.transform = `translate(-50%,-50%) rotate(${v.tilt ?? -.8}deg) scale(${z})`;
+      paths.forEach(o => { const p = eio(prog(lt, at(o.m, 'at_s', dur * .5), .6)); o.path.style.strokeDashoffset = o.len * (1 - p); o.path.style.opacity = p > 0 ? 1 : 0; });
+    } };
+};
+
+V.big = (v, box) => {
+  const el = $(`<div style="position:absolute;inset:0"><div class="big-v" style="top:${box.h * .22}px;color:${v.color || '#fff'}"></div>
+    <div class="big-s" style="top:${box.h * .22 + 270}px">${esc(v.sub || '')}</div></div>`);
+  const [bv, bs] = el.children;
+  return { el, update(lt, dur) { const t0 = at(v, 'at_s', .2);
+    bv.textContent = lt >= t0 ? countUp(v.value || '', prog(lt, t0, .9)) : ''; bs.style.opacity = eo(prog(lt, at(v, 'sub_at_s', t0 + .6), .4)); } };
+};
+
 /* ───────────────────────── SFX cue sheet ───────────────────────── */
 const EV = {
   chapter: () => [{ t: .1, kind: 'swell' }],
@@ -976,6 +1146,8 @@ const EV = {
   drop: (v, dur) => { const D = Math.max(2.5, dur * .5); return [{ t: .3 + D * .6, kind: 'thud' }]; },
   merge: (v, dur) => [{ t: at(v, 'at_s', dur * .35) + .8, kind: 'shimmer' }],
   people: (v, dur) => [{ t: at(v, 'at_s', dur * .78), kind: 'ding' }],
+  shot: (v, dur) => (v.marks || []).filter(m => m.type === 'box' || m.type === 'circle').map(m => ({ t: at(m, 'at_s', dur * .45) + .1, kind: 'blip' })),
+  clip: (v, dur) => (v.marks || []).slice(0, 1).map(m => ({ t: at(m, 'at_s', dur * .5) + .1, kind: 'blip' })),
 };
 
 window.collectEvents = () => {
@@ -995,7 +1167,8 @@ window.setup = async (data) => {
   D = data;
   // same paper page twice in a row → hard cut (a cross-fade would double the text)
   D.scenes.forEach((s, i) => { const p = D.scenes[i - 1], src = v => ((v || {}).image || {}).src;
-    s.cut = !!(p && (p.visual || {}).type === 'docpage' && (s.visual || {}).type === 'docpage' && src(p.visual) === src(s.visual));
+    const doc = v => ['docpage', 'shot'].includes((v || {}).type);
+    s.cut = !!(p && doc(p.visual) && doc(s.visual) && src(p.visual) === src(s.visual));
     if (s.cut) s.visual._cut = true; });
   const blobDefs = [[.88, .1, 1100, '88,166,255', .22], [.08, .7, 1000, '63,208,160', .14], [.5, 1.1, 900, '255,90,110', .08]];
   const bl = document.getElementById('blobs');
@@ -1008,7 +1181,7 @@ window.setup = async (data) => {
   for (let i = 0; i < 6; i++) { const im = g.createImageData(480, 270);
     for (let j = 0; j < im.data.length; j += 4) { const c = 255 * rnd(); im.data[j] = im.data[j + 1] = im.data[j + 2] = c; im.data[j + 3] = 255; }
     GRAIN.push(im); }
-  const imgs = D.scenes.map(s => s.visual && s.visual.image && s.visual.image.src).filter(Boolean);
+  const imgs = D.scenes.flatMap(s => [s.visual && s.visual.image && s.visual.image.src, ...((s.visual && s.visual.frames && s.visual.frames.srcs) || [])]).filter(Boolean);
   await Promise.all(imgs.map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = src; })));
   await document.fonts.ready;
   await Promise.all(['500', '600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px P`)));
@@ -1022,11 +1195,13 @@ function build(k) {
   const el = $(`<div class="scene"></div>`);
   document.getElementById('scenes').appendChild(el);
   let head = null, top = 150;
-  if (sc.headline) { head = $(`<div class="headline">${rich(sc.headline)}</div>`); el.appendChild(head);
+  const full = (sc.visual || {}).type === 'shot';
+  if (sc.headline && !full) { head = $(`<div class="headline">${rich(sc.headline)}</div>`); el.appendChild(head);
     fitFont(head, 1640, 80, 40); top = 118 + head.offsetHeight + 40; }
   const fn = V[(sc.visual || {}).type] || V.title;
-  const box = { w: 1600, h: 856 - top };
-  const vis = $(`<div class="visual" style="top:${top}px;height:${box.h}px"></div>`);
+  const box = full ? { w: W, h: H } : { w: 1600, h: 856 - top };
+  const vis = full ? $(`<div class="visual" style="left:0;top:0;width:${W}px;height:${H}px"></div>`)
+                   : $(`<div class="visual" style="top:${top}px;height:${box.h}px"></div>`);
   el.appendChild(vis);
   const inst = fn(sc.visual || {}, box, D);
   vis.appendChild(inst.el);
@@ -1042,7 +1217,7 @@ function renderScene(k, lt, alpha) {
     w.style.opacity = eo(p); w.style.transform = `translateY(${(1 - eo(p)) * 30}px)`; });
   const e = b.sc.cut ? 1 : eo(prog(lt, 0, .35));
   const vis = b.el.querySelector('.visual');
-  if (vis) vis.style.transform = `translateY(${(1 - e) * 18}px) scale(${1 + .022 * clamp(lt / Math.max(dur, 1))})`;
+  if (vis && (b.sc.visual || {}).type !== 'shot') vis.style.transform = `translateY(${(1 - e) * 18}px) scale(${1 + .022 * clamp(lt / Math.max(dur, 1))})`;
   return b.inst.update(lt, dur);
 }
 
@@ -1053,7 +1228,7 @@ function renderCaptions(t, show) {
   if (i !== capIdx) {
     capIdx = i; box.innerHTML = '';
     if (i >= 0) { const c = D.captions[i];
-      box.appendChild($(`<div class="cap">${esc(c.words.map(w => w.text).join(' '))}</div>`));
+      box.appendChild($(`<div class="cap">${c.words.map(w => /\d/.test(w.text) ? `<span class="num">${esc(w.text)}</span>` : esc(w.text)).join(' ')}</div>`));
       fitFont(box.firstElementChild, 1500, 116, 32); }
   }
 }
@@ -1088,8 +1263,25 @@ window.renderAt = async (t, opts = {}) => {
 
 window.thumb = async (th) => {
   ['scenes', 'chrome', 'captions', 'progress', 'source', 'fade'].forEach(id => document.getElementById(id).style.display = 'none');
-  const el = document.getElementById('thumb'); el.style.display = 'block';
+  const el = document.getElementById('thumb'); el.style.display = 'block'; el.innerHTML = '';
   const lines = th.lines || [];
+  if (th.image && th.image.src) {
+    // a real artifact (paper / page crop) with a red hand-drawn mark, text over a dark side
+    const inst = V.shot({ image: th.image, paper: th.paper, camera: th.camera ? [].concat(th.camera).slice(0, 1) : [{ rect: th.rect || [0, 0, 1, 1] }], drift: 0,
+                          marks: (th.marks || []).map(m => ({ ...m, at_s: 0 })) }, { w: W, h: H });
+    el.appendChild(inst.el);
+    await new Promise(res => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = th.image.src; });
+    if (inst.init) inst.init(); inst.update(9, 9);
+    el.querySelectorAll('.shot-svg path').forEach(pth => pth.setAttribute('stroke-width', 14 / (inst.el.querySelector('.shot-inner').getBoundingClientRect().width / th.image.w)));
+    el.appendChild($(`<div class="tshade"></div>`));
+    el.appendChild($(`<div class="tbox">
+      ${th.kicker ? `<div class="tk2">${esc(th.kicker)}</div>` : ''}
+      ${lines.map(l => `<div class="tl">${rich(l)}</div>`).join('')}
+      ${th.tag ? `<div class="tg">${esc(th.tag)}</div>` : ''}</div>`));
+    el.querySelectorAll('.tl .w').forEach(w => w.style.marginRight = '.2em');
+    await document.fonts.ready;
+    return true;
+  }
   el.innerHTML = `<div class="side" style="left:0;background:linear-gradient(100deg, rgba(47,111,216,.55), rgba(47,111,216,0))"></div>
     <div class="side" style="right:0;background:linear-gradient(260deg, rgba(63,208,160,.45), rgba(63,208,160,0))"></div>
     <div class="tT">T</div>

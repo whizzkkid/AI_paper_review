@@ -25,7 +25,7 @@ def synthesize(text: str, out_path: Path, vcfg: dict[str, Any]) -> tuple[Path, l
     provider = vcfg.get("tts", "edge")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if provider == "edge":
-        return _edge(text, out_path, vcfg["voice"], vcfg.get("rate", "+0%"))
+        return _edge(text, out_path, vcfg["voice"], vcfg.get("rate", "+0%"), vcfg.get("pitch", "+0Hz"))
     if provider == "gcloud":
         return _gcloud(text, out_path, vcfg.get("gcloud_voice", "ko-KR-Chirp3-HD-Charon"), vcfg.get("rate", "+0%"))
     if provider == "silent":
@@ -33,7 +33,7 @@ def synthesize(text: str, out_path: Path, vcfg: dict[str, Any]) -> tuple[Path, l
     raise ValueError(f"unknown tts provider: {provider}")
 
 
-def _edge(text: str, out_path: Path, voice: str, rate: str) -> tuple[Path, list[Word]]:
+def _edge(text: str, out_path: Path, voice: str, rate: str, pitch: str = "+0Hz") -> tuple[Path, list[Word]]:
     import edge_tts
     import edge_tts.communicate as comm_mod
 
@@ -47,7 +47,7 @@ def _edge(text: str, out_path: Path, voice: str, rate: str) -> tuple[Path, list[
                 setattr(comm_mod, name, ctx)
 
     async def run() -> list[Word]:
-        communicate = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+        communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
         words: list[Word] = []
         with open(out_path, "wb") as f:
             async for chunk in communicate.stream():
